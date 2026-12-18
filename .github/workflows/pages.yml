@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python3 build.py && mkdir _site && cp index.html style.css _site/
+      - run: python3 build.py && mkdir _site && cp -r index.html studio style.css _site/
       - uses: actions/upload-pages-artifact@v3
       - uses: actions/deploy-pages@v4
         id: deployment
