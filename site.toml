@@ -11,7 +11,7 @@ linkedin = ""     # TODO: owner's LinkedIn profile URL
 email = ""        # TODO: owner's public contact address
 
 [studio]
-name = "Studio"   # placeholder until the studio branding is done (studio issue #12)
+name = "Sen"      # studio name picked 2026-12-18; full branding in studio#12
 intro = """
 My product design studio. Each project goes through the same stages, from
 requirements to a built prototype, with a review at each gate. CAD,
