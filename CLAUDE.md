@@ -12,5 +12,9 @@ A plain personal site that keeps itself current with almost no owner input. Stud
 - `.github/workflows/pages.yml` rebuilds daily and on push, and deploys to GitHub Pages.
 - When a new product repo is created, add a `[[projects]]` entry.
 
+## Decisions
+- 2026-12-18: Domain seanstephensen.ca, if still open when the owner buys it (confirmed unregistered via CIRA RDAP on 2026-12-18). Point it at GitHub Pages (CNAME), don't redirect. Studio page lives under it.
+- 2026-12-18: Personal site; the product design studio (Sen) is one page on it.
+
 ## Open questions for the owner
-- Name as shown, extra links, custom domain, license.
+- LinkedIn URL and public email address; license.
