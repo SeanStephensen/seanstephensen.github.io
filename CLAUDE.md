@@ -17,6 +17,7 @@ A plain personal site that keeps itself current with almost no owner input. Stud
 - 2026-12-18: Personal site; the product design studio (Sen) is one page on it.
 
 - 2026-12-18: Owner bought seanstephensen.ca (primary, custom domain set in Pages settings; the Actions deploy does not need a CNAME file) and seanstephensen.com (301 to .ca at Porkbun). Public email sean@seanstephensen.ca forwards to the owner.
+- 2026-12-18: All rights reserved (owner, by voice). Audit found no third-party fonts, libraries, icons, images or copied snippets; only GitHub Actions used at build time. Keep it that way: any font, library or image added later needs its license checked and its notice kept.
 
 ## Open questions for the owner
-- LinkedIn URL; license.
+- LinkedIn URL.
