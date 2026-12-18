@@ -73,7 +73,7 @@ def shell(site, title, body, root):
 {body}
 <footer>
   <p>{foot}</p>
-  <p class="small">Updated {date.today():%B %-d, %Y}.</p>
+  <p class="small">{escape(site.get("copyright", ""))} Updated {date.today():%B %-d, %Y}.</p>
 </footer>
 </body>
 </html>

@@ -1,0 +1,10 @@
+Copyright (c) 2026 Sean Stephensen. All rights reserved.
+
+No license is granted to copy, modify, publish or distribute the code, text,
+design or other content of this repository or of the website built from it,
+except as GitHub's Terms of Service allow for viewing and forking public
+repositories on GitHub.
+
+Third-party tools used only at build time (GitHub Actions: actions/checkout,
+actions/setup-python, actions/upload-pages-artifact, actions/deploy-pages) are
+not included in this repository and keep their own licenses.
