@@ -1,0 +1,34 @@
+/* Plain on purpose: system fonts, ink on off-white, one muted accent. */
+:root {
+  --ink: #222;
+  --mid: #6b6b6b;
+  --line: #ddd8cf;
+  --paper: #fbfaf7;
+  --accent: #2d4a3e;  /* dark pine green */
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto;
+  max-width: 40rem;
+  padding: 3rem 1.25rem 2rem;
+  font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--paper);
+}
+h1 { font-size: 1.6rem; margin: 0; }
+h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .06em; color: var(--mid); margin: 3rem 0 1rem; font-weight: 600; }
+h3 { font-size: 1.15rem; margin: 0 0 .3rem; }
+.tagline { color: var(--mid); margin: .3rem 0 0; }
+a { color: var(--accent); }
+article { padding: 1.25rem 0; border-top: 1px solid var(--line); }
+article p { margin: 0 0 .6rem; }
+.stage { font-size: .9rem; color: var(--mid); margin-bottom: .35rem; }
+.bar { height: 6px; background: var(--line); }
+.bar span { display: block; height: 100%; background: var(--accent); }
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.small { font-size: .85rem; color: var(--mid); }
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #e8e6e1; --mid: #a09d97; --line: #3a3835; --paper: #1b1a19; --accent: #8fb8a4; }
+}
