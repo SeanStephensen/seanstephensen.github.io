@@ -8,7 +8,7 @@ whatever comes next.
 github = "SeanStephensen"
 # Footer links. An entry with an empty url is skipped.
 linkedin = ""     # TODO: owner's LinkedIn profile URL
-email = ""        # TODO: owner's public contact address
+email = "sean@seanstephensen.ca"
 
 [studio]
 name = "Sen"      # studio name picked 2026-12-18; full branding in studio#12
