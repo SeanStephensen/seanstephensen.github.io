@@ -27,3 +27,13 @@ repo = "alarm-clock"
 
 [[projects]]
 repo = "keyboard"
+
+# Music page. Shows "Coming soon." until a project is listed.
+[music]
+intro = ""
+
+# One entry per music project, newest first. url is optional.
+# [[music.projects]]
+# title = "Band or project name"
+# desc = "One or two sentences."
+# url = "https://..."

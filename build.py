@@ -74,7 +74,7 @@ def shell(site, title, body, root):
 <link rel="stylesheet" href="{root}style.css">
 </head>
 <body>
-<nav><a href="{root}">{escape(site['name'])}</a> <a href="{root}studio/">{escape(site['studio']['name'])}</a></nav>
+<nav><a href="{root}">{escape(site['name'])}</a> <a href="{root}studio/">{escape(site['studio']['name'])}</a> <a href="{root}music/">Music</a></nav>
 {body}
 <footer>
   <p>{foot}</p>
@@ -140,6 +140,28 @@ def studio(site, projects):
     return shell(site, f"{st['name']} · {site['name']}", body, "../")
 
 
+def music(site):
+    m = site.get("music", {})
+    items = []
+    for p in m.get("projects", []):
+        title = escape(p["title"])
+        if p.get("url"):
+            title = f'<a href="{escape(p["url"])}">{title}</a>'
+        items.append(f"""
+    <article>
+      <h3>{title}</h3>
+      <p>{flat(p.get("desc", ""))}</p>
+    </article>""")
+    body = f"""<header>
+  <h1>Music</h1>
+  {f'<p class="tagline">{flat(m["intro"])}</p>' if m.get("intro", "").strip() else ""}
+</header>
+<main>
+  {f'<section><h2>Projects</h2>{"".join(items)}</section>' if items else "<p>Coming soon.</p>"}
+</main>"""
+    return shell(site, f"Music · {site['name']}", body, "../")
+
+
 def main():
     local = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == "--local" else None
     here = Path(__file__).parent
@@ -148,7 +170,9 @@ def main():
     (here / "index.html").write_text(home(site, projects))
     (here / "studio").mkdir(exist_ok=True)
     (here / "studio" / "index.html").write_text(studio(site, projects))
-    print(f"built index.html and studio/index.html: {len(projects)} projects")
+    (here / "music").mkdir(exist_ok=True)
+    (here / "music" / "index.html").write_text(music(site))
+    print(f"built index.html, studio/ and music/: {len(projects)} projects")
 
 
 if __name__ == "__main__":
