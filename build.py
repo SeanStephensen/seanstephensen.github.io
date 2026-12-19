@@ -76,7 +76,7 @@ def shell(site, title, body, root, page):
 <meta name="theme-color" content="#1E1F1D" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="{root}style.css">
 </head>
-<body>
+<body{' class="music"' if page == "music/" else ""}>
 <nav>{nav}</nav>
 {body}
 <footer>
