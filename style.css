@@ -54,3 +54,11 @@ nav a[aria-current] { color: var(--clay); font-weight: 600; }
   .project { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
   .model canvas { height: 11rem; }
 }
+
+/* Music page: its own palette, "Halfway" (studio branding, 2026-12-19), dark in both modes.
+   Night ground, Bone text, Teal links, Coral for the current page, Steel for rules and secondary text. */
+body.music {
+  --ink: #EAE8E5; --mid: #768FAF; --line: #2C3038; --paper: #0F1116;
+  --accent: #37A7AE; --panel: #2C3038; --oak: #768FAF; --clay: #E78073;
+  color-scheme: dark;
+}
