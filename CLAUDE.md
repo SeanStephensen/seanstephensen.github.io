@@ -20,4 +20,4 @@ A plain personal site that keeps itself current with almost no owner input. Stud
 - 2026-12-18: All rights reserved (owner, by voice). Audit found no third-party fonts, libraries, icons, images or copied snippets; only GitHub Actions used at build time. Keep it that way: any font, library or image added later needs its license checked and its notice kept.
 
 ## Open questions for the owner
-- LinkedIn URL.
+- None right now.
