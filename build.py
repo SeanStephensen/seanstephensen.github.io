@@ -14,7 +14,7 @@ from html import escape
 from pathlib import Path
 
 # Same stages as studio/tools/timeline.py
-STAGES = ["Kickoff", "Requirements", "Concept", "Risk prototypes", "Detailed design",
+STAGES = ["Kickoff", "Brief", "Concept", "Risk prototypes", "Detailed design",
           "Build Rev A", "Test and revise", "Manufacturing readiness", "Build final", "Launch"]
 
 
@@ -52,13 +52,16 @@ def project(owner, repo, local):
                 url=f"https://github.com/{owner}/{repo}")
 
 
-def shell(site, title, body, root):
+def shell(site, title, body, root, page):
     gh = site["github"]
     links = [("GitHub", f"https://github.com/{gh}"), ("LinkedIn", site.get("linkedin", "")),
              ("Email", f"mailto:{site['email']}" if site.get("email") else "")]
     foot = " · ".join(f'<a href="{escape(u)}">{l}</a>' for l, u in links if u)
     if site.get("email"):
         foot += f' · {escape(site["email"])}'
+    pages = [("", site["name"]), ("studio/", site["studio"]["name"]), ("music/", "Music")]
+    nav = " ".join(f'<a href="{root}{p}"{' aria-current="page"' if p == page else ""}>{escape(n)}</a>'
+                   for p, n in pages)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -66,10 +69,15 @@ def shell(site, title, body, root):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(site['tagline'])}">
+<link rel="icon" href="{root}assets/sen-stamp-pine.svg" type="image/svg+xml">
+<link rel="icon" href="{root}assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{root}assets/apple-touch-icon.png">
+<meta name="theme-color" content="#F3F0E8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E1F1D" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="{root}style.css">
 </head>
 <body>
-<nav><a href="{root}">{escape(site['name'])}</a> <a href="{root}studio/">{escape(site['studio']['name'])}</a></nav>
+<nav>{nav}</nav>
 {body}
 <footer>
   <p>{foot}</p>
@@ -89,10 +97,15 @@ def cards(projects):
                     f'<div class="bar" role="img" aria-label="{p["pct"]}% complete">'
                     f'<span style="width:{max(p["pct"], 2)}%"></span></div>')
         out.append(f"""
-    <article>
-      <h3><a href="{p['url']}">{escape(p['title'])}</a></h3>
-      <p>{escape(p['desc'])}</p>
-      {prog}
+    <article class="project">
+      <figure class="model" data-model="{escape(p['repo'])}" data-title="{escape(p['title'].lower())}">
+        <canvas role="img"></canvas><figcaption></figcaption>
+      </figure>
+      <div>
+        <h3><a href="{p['url']}">{escape(p['title'])}</a></h3>
+        <p>{escape(p['desc'])}</p>
+        {prog}
+      </div>
     </article>""")
     return "".join(out)
 
@@ -115,21 +128,47 @@ def home(site, projects):
     <p>{len(projects)} projects in progress: {names}. <a href="studio/">See the studio</a>.</p>
   </section>
 </main>"""
-    return shell(site, site["name"], body, "")
+    return shell(site, site["name"], body, "", "")
 
 
 def studio(site, projects):
     st = site["studio"]
     body = f"""<header>
-  <h1>{escape(st['name'])}</h1>
+  <h1><picture>
+    <source srcset="../assets/sen-logo-paper.svg" media="(prefers-color-scheme: dark)">
+    <img class="logo" src="../assets/sen-logo-ink.svg" alt="{escape(st['name'])}">
+  </picture></h1>
   <p class="tagline">{flat(st['intro'])}</p>
 </header>
 <main>
   <section>
     <h2>Projects</h2>{cards(projects)}
   </section>
+</main>
+<script type="module" src="../assets/turntable.js"></script>"""
+    return shell(site, f"{st['name']} · {site['name']}", body, "../", "studio/")
+
+
+def music(site):
+    m = site.get("music", {})
+    items = []
+    for p in m.get("projects", []):
+        title = escape(p["title"])
+        if p.get("url"):
+            title = f'<a href="{escape(p["url"])}">{title}</a>'
+        items.append(f"""
+    <article>
+      <h3>{title}</h3>
+      <p>{flat(p.get("desc", ""))}</p>
+    </article>""")
+    body = f"""<header>
+  <h1>Music</h1>
+  {f'<p class="tagline">{flat(m["intro"])}</p>' if m.get("intro", "").strip() else ""}
+</header>
+<main>
+  {f'<section><h2>Projects</h2>{"".join(items)}</section>' if items else "<p>Coming soon.</p>"}
 </main>"""
-    return shell(site, f"{st['name']} · {site['name']}", body, "../")
+    return shell(site, f"Music · {site['name']}", body, "../", "music/")
 
 
 def main():
@@ -140,7 +179,9 @@ def main():
     (here / "index.html").write_text(home(site, projects))
     (here / "studio").mkdir(exist_ok=True)
     (here / "studio" / "index.html").write_text(studio(site, projects))
-    print(f"built index.html and studio/index.html: {len(projects)} projects")
+    (here / "music").mkdir(exist_ok=True)
+    (here / "music" / "index.html").write_text(music(site))
+    print(f"built index.html, studio/ and music/: {len(projects)} projects")
 
 
 if __name__ == "__main__":
