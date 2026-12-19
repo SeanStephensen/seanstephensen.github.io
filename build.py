@@ -52,13 +52,16 @@ def project(owner, repo, local):
                 url=f"https://github.com/{owner}/{repo}")
 
 
-def shell(site, title, body, root):
+def shell(site, title, body, root, page):
     gh = site["github"]
     links = [("GitHub", f"https://github.com/{gh}"), ("LinkedIn", site.get("linkedin", "")),
              ("Email", f"mailto:{site['email']}" if site.get("email") else "")]
     foot = " · ".join(f'<a href="{escape(u)}">{l}</a>' for l, u in links if u)
     if site.get("email"):
         foot += f' · {escape(site["email"])}'
+    pages = [("", site["name"]), ("studio/", site["studio"]["name"]), ("music/", "Music")]
+    nav = " ".join(f'<a href="{root}{p}"{' aria-current="page"' if p == page else ""}>{escape(n)}</a>'
+                   for p, n in pages)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -74,7 +77,7 @@ def shell(site, title, body, root):
 <link rel="stylesheet" href="{root}style.css">
 </head>
 <body>
-<nav><a href="{root}">{escape(site['name'])}</a> <a href="{root}studio/">{escape(site['studio']['name'])}</a> <a href="{root}music/">Music</a></nav>
+<nav>{nav}</nav>
 {body}
 <footer>
   <p>{foot}</p>
@@ -120,7 +123,7 @@ def home(site, projects):
     <p>{len(projects)} projects in progress: {names}. <a href="studio/">See the studio</a>.</p>
   </section>
 </main>"""
-    return shell(site, site["name"], body, "")
+    return shell(site, site["name"], body, "", "")
 
 
 def studio(site, projects):
@@ -137,7 +140,7 @@ def studio(site, projects):
     <h2>Projects</h2>{cards(projects)}
   </section>
 </main>"""
-    return shell(site, f"{st['name']} · {site['name']}", body, "../")
+    return shell(site, f"{st['name']} · {site['name']}", body, "../", "studio/")
 
 
 def music(site):
@@ -159,7 +162,7 @@ def music(site):
 <main>
   {f'<section><h2>Projects</h2>{"".join(items)}</section>' if items else "<p>Coming soon.</p>"}
 </main>"""
-    return shell(site, f"Music · {site['name']}", body, "../")
+    return shell(site, f"Music · {site['name']}", body, "../", "music/")
 
 
 def main():

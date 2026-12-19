@@ -8,6 +8,7 @@
   --accent: #2F5D4A;  /* pine: links and progress */
   --panel: #B4CCD8;   /* frost: soft panels, progress track */
   --oak: #C9A877;     /* white oak: mid-tone */
+  --clay: #B5653F;    /* clay: rare accents (current page in the nav) */
 }
 * { box-sizing: border-box; }
 body {
@@ -38,7 +39,9 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line);
 nav { display: flex; gap: 1.25rem; margin-bottom: 2.5rem; font-size: .95rem; }
 nav a { color: var(--mid); text-decoration: none; }
 nav a:hover { color: var(--accent); text-decoration: underline; }
+nav a[aria-current] { color: var(--clay); font-weight: 600; }
 @media (prefers-color-scheme: dark) {
   :root { --ink: #F3F0E8; --mid: #A3A29C; --line: #3A3B38; --paper: #1E1F1D;
-          --accent: #8DB8A2; --panel: #3C4A50; --oak: #8A7552; }
+          --accent: #8DB8A2; --panel: #3C4A50; --oak: #8A7552;
+          --clay: #D58A66; }
 }
