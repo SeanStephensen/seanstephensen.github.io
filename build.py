@@ -14,7 +14,7 @@ from html import escape
 from pathlib import Path
 
 # Same stages as studio/tools/timeline.py
-STAGES = ["Kickoff", "Requirements", "Concept", "Risk prototypes", "Detailed design",
+STAGES = ["Kickoff", "Brief", "Concept", "Risk prototypes", "Detailed design",
           "Build Rev A", "Test and revise", "Manufacturing readiness", "Build final", "Launch"]
 
 
@@ -66,6 +66,11 @@ def shell(site, title, body, root):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(site['tagline'])}">
+<link rel="icon" href="{root}assets/sen-stamp-pine.svg" type="image/svg+xml">
+<link rel="icon" href="{root}assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{root}assets/apple-touch-icon.png">
+<meta name="theme-color" content="#F3F0E8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E1F1D" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="{root}style.css">
 </head>
 <body>
@@ -121,7 +126,10 @@ def home(site, projects):
 def studio(site, projects):
     st = site["studio"]
     body = f"""<header>
-  <h1>{escape(st['name'])}</h1>
+  <h1><picture>
+    <source srcset="../assets/sen-logo-paper.svg" media="(prefers-color-scheme: dark)">
+    <img class="logo" src="../assets/sen-logo-ink.svg" alt="{escape(st['name'])}">
+  </picture></h1>
   <p class="tagline">{flat(st['intro'])}</p>
 </header>
 <main>
