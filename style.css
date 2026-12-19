@@ -1,14 +1,15 @@
-/* Plain on purpose: system fonts, ink on paper, one green accent.
-   Colours from the Sen palette (studio brand/BRAND.md, 2026-12-19). */
+/* Plain on purpose: system fonts, one accent. Each section has its own palette
+   (studio brand/BRAND.md, 2026-12-19); the current page in the nav takes that palette's accent.
+   Personal pages (home): G2, cool greys + Dusk. */
 :root {
-  --ink: #1E1F1D;     /* text */
-  --mid: #73736E;     /* secondary text */
-  --line: #D9D7D0;    /* rules */
-  --paper: #F3F0E8;   /* background */
-  --accent: #2F5D4A;  /* pine: links and progress */
-  --panel: #B4CCD8;   /* frost: soft panels, progress track */
-  --oak: #C9A877;     /* white oak: mid-tone */
-  --clay: #B5653F;    /* clay: rare accents (current page in the nav) */
+  --ink: #1B1D20;     /* black: text */
+  --mid: #6A7079;     /* grey: secondary text */
+  --line: #DDE1E5;    /* light grey: rules */
+  --paper: #F8F9FA;   /* white: background */
+  --accent: #5E7385;  /* dusk: links and progress */
+  --panel: #DDE1E5;   /* light grey: progress track */
+  --rule: #1B1D20;    /* line under the page header */
+  --current: #5E7385; /* current page in the nav */
 }
 * { box-sizing: border-box; }
 body {
@@ -26,7 +27,7 @@ h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .06em; color: v
 h3 { font-size: 1.15rem; margin: 0 0 .3rem; }
 .tagline { color: var(--mid); margin: .3rem 0 0; }
 a { color: var(--accent); text-underline-offset: .15em; }
-header { padding-bottom: 1.25rem; border-bottom: 2px solid var(--oak); }
+header { padding-bottom: 1.25rem; border-bottom: 2px solid var(--rule); }
 .logo { display: block; height: 3.2rem; width: auto; margin: 0 0 1rem; }
 article { padding: 1.25rem 0; border-top: 1px solid var(--line); }
 article:first-of-type { border-top: 0; }
@@ -39,11 +40,20 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line);
 nav { display: flex; gap: 1.25rem; margin-bottom: 2.5rem; font-size: .95rem; }
 nav a { color: var(--mid); text-decoration: none; }
 nav a:hover { color: var(--accent); text-decoration: underline; }
-nav a[aria-current] { color: var(--clay); font-weight: 600; }
+nav a[aria-current] { color: var(--current); font-weight: 600; }
 @media (prefers-color-scheme: dark) {
-  :root { --ink: #F3F0E8; --mid: #A3A29C; --line: #3A3B38; --paper: #1E1F1D;
-          --accent: #8DB8A2; --panel: #3C4A50; --oak: #8A7552;
-          --clay: #D58A66; }
+  :root { --ink: #F8F9FA; --mid: #A2A8B0; --line: #33373D; --paper: #1B1D20;
+          --accent: #8FA3B5; --panel: #33373D; --rule: #A2A8B0; --current: #8FA3B5; }
+}
+/* Studio (/studio/): Sen core. Ink, Paper, Pine links and progress on Frost, White oak rule,
+   Clay for the current page. */
+body.studio {
+  --ink: #1E1F1D; --mid: #73736E; --line: #D9D7D0; --paper: #F3F0E8;
+  --accent: #2F5D4A; --panel: #B4CCD8; --rule: #C9A877; --current: #B5653F;
+}
+@media (prefers-color-scheme: dark) {
+  body.studio { --ink: #F3F0E8; --mid: #A3A29C; --line: #3A3B38; --paper: #1E1F1D;
+                --accent: #8DB8A2; --panel: #3C4A50; --rule: #8A7552; --current: #D58A66; }
 }
 /* Project with its turning concept model beside the blurb; stacked on narrow screens. */
 .project { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.25rem; align-items: start; }
@@ -59,6 +69,6 @@ nav a[aria-current] { color: var(--clay); font-weight: 600; }
    Night ground, Bone text, Teal links, Coral for the current page, Steel for rules and secondary text. */
 body.music {
   --ink: #EAE8E5; --mid: #768FAF; --line: #2C3038; --paper: #0F1116;
-  --accent: #37A7AE; --panel: #2C3038; --oak: #768FAF; --clay: #E78073;
+  --accent: #37A7AE; --panel: #2C3038; --rule: #768FAF; --current: #E78073;
   color-scheme: dark;
 }
