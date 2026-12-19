@@ -45,3 +45,12 @@ nav a[aria-current] { color: var(--clay); font-weight: 600; }
           --accent: #8DB8A2; --panel: #3C4A50; --oak: #8A7552;
           --clay: #D58A66; }
 }
+/* Project with its turning concept model beside the blurb; stacked on narrow screens. */
+.project { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.model { margin: 0; }
+.model canvas { display: block; width: 100%; height: 8.5rem; }
+.model figcaption { font-size: .8rem; color: var(--mid); text-align: center; }
+@media (max-width: 34rem) {
+  .project { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .model canvas { height: 11rem; }
+}

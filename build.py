@@ -97,10 +97,15 @@ def cards(projects):
                     f'<div class="bar" role="img" aria-label="{p["pct"]}% complete">'
                     f'<span style="width:{max(p["pct"], 2)}%"></span></div>')
         out.append(f"""
-    <article>
-      <h3><a href="{p['url']}">{escape(p['title'])}</a></h3>
-      <p>{escape(p['desc'])}</p>
-      {prog}
+    <article class="project">
+      <figure class="model" data-model="{escape(p['repo'])}" data-title="{escape(p['title'].lower())}">
+        <canvas role="img"></canvas><figcaption></figcaption>
+      </figure>
+      <div>
+        <h3><a href="{p['url']}">{escape(p['title'])}</a></h3>
+        <p>{escape(p['desc'])}</p>
+        {prog}
+      </div>
     </article>""")
     return "".join(out)
 
@@ -139,7 +144,8 @@ def studio(site, projects):
   <section>
     <h2>Projects</h2>{cards(projects)}
   </section>
-</main>"""
+</main>
+<script type="module" src="../assets/turntable.js"></script>"""
     return shell(site, f"{st['name']} · {site['name']}", body, "../", "studio/")
 
 
