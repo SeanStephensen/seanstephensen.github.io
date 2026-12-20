@@ -1,14 +1,14 @@
-/* Plain on purpose: system fonts, one accent. Each section has its own palette
-   (studio brand/BRAND.md, 2026-12-19); the current page in the nav takes that palette's accent.
-   Personal pages (home): G2, cool greys + Dusk. */
+/* Plain on purpose: system fonts, one accent. Each section has its own palette, all drawn
+   from the Sen colours (studio brand/BRAND.md); the current page in the nav takes that
+   palette's accent. Personal pages (home): Sen Minimal. */
 :root {
-  --ink: #1B1D20;     /* black: text */
-  --mid: #6A7079;     /* grey: secondary text */
-  --line: #DDE1E5;    /* light grey: rules */
-  --paper: #F8F9FA;   /* white: background */
-  --accent: #5E7385;  /* dusk: links and progress */
-  --panel: #DDE1E5;   /* light grey: progress track */
-  --rule: #1B1D20;    /* line under the page header */
+  --ink: #1E1F1D;     /* ink: text */
+  --mid: #666662;     /* grey: secondary text */
+  --line: #D9D7D0;    /* light grey: rules */
+  --paper: #F3F0E8;   /* paper: background */
+  --accent: #5E7385;  /* dusk: links and progress (links stay underlined: 4.3:1) */
+  --panel: #D9D7D0;   /* light grey: progress track */
+  --rule: #1E1F1D;    /* line under the page header */
   --current: #5E7385; /* current page in the nav */
 }
 * { box-sizing: border-box; }
@@ -42,8 +42,9 @@ nav a { color: var(--mid); text-decoration: none; }
 nav a:hover { color: var(--accent); text-decoration: underline; }
 nav a[aria-current] { color: var(--current); font-weight: 600; }
 @media (prefers-color-scheme: dark) {
-  :root { --ink: #F8F9FA; --mid: #A2A8B0; --line: #33373D; --paper: #1B1D20;
-          --accent: #8FA3B5; --panel: #33373D; --rule: #A2A8B0; --current: #8FA3B5; }
+  /* Until the dark palette for personal pages is picked: Sen core at night. */
+  :root { --ink: #F3F0E8; --mid: #A3A29C; --line: #3A3B38; --paper: #1E1F1D;
+          --accent: #B4CCD8; --panel: #3A3B38; --rule: #A3A29C; --current: #B4CCD8; }
 }
 /* Studio (/studio/): Sen core. Ink, Paper, Pine links and progress on Frost, White oak rule,
    Clay for the current page. */
@@ -65,11 +66,11 @@ body.studio {
   .model canvas { height: 11rem; }
 }
 
-/* Music page: its own palette, "Halfway" (studio branding, 2026-12-19), dark in both modes.
-   Night ground, Bone text, Teal links, Coral for the current page, Steel for rules and secondary text. */
+/* Music page: Sen negative, the exact inverse of the Sen core, dark in both modes.
+   Night ground, Mist text, Sky links, Pink for the current page, Denim rules, Umber tracks. */
 body.music {
-  --ink: #EAE8E5; --mid: #768FAF; --line: #2C3038; --paper: #0F1116;
-  --accent: #37A7AE; --panel: #2C3038; --rule: #768FAF; --current: #E78073;
+  --ink: #E1E0E2; --mid: #8C8C91; --line: #365788; --paper: #0C0F17;
+  --accent: #4A9AC0; --panel: #4B3327; --rule: #365788; --current: #D0A2B5;
   color-scheme: dark;
 }
 /* Touch screens: links tall enough to tap (about 44 px) without changing the look. */
