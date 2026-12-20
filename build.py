@@ -75,6 +75,7 @@ def shell(site, title, body, root, page):
 <meta name="theme-color" content="#F3F0E8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1E1F1D" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="{root}style.css">
+<script src="{root}assets/slide.js"></script>
 </head>
 <body class="{ {"": "personal", "studio/": "studio", "music/": "music"}[page] }">
 <nav>{nav}</nav>

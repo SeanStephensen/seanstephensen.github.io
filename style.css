@@ -72,3 +72,26 @@ body.music {
   --accent: #37A7AE; --panel: #2C3038; --rule: #768FAF; --current: #E78073;
   color-scheme: dark;
 }
+/* Touch screens: links tall enough to tap (about 44 px) without changing the look. */
+html { -webkit-text-size-adjust: 100%; }
+@media (pointer: coarse) {
+  nav a, footer a { display: inline-block; padding: .7rem 0; margin: -.7rem 0; }
+}
+@media (max-width: 34rem) {
+  body { padding-top: 1.5rem; }
+  nav { margin-bottom: 1.75rem; }
+}
+/* Sideways page switch (assets/slide.js). Reduced motion gets a plain switch. */
+@view-transition { navigation: auto; }
+@keyframes out-left  { to   { transform: translateX(-100%); } }
+@keyframes out-right { to   { transform: translateX(100%); } }
+@keyframes in-right  { from { transform: translateX(100%); } }
+@keyframes in-left   { from { transform: translateX(-100%); } }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+html:active-view-transition-type(forwards)::view-transition-old(root)  { animation-name: out-left; }
+html:active-view-transition-type(forwards)::view-transition-new(root)  { animation-name: in-right; }
+html:active-view-transition-type(backwards)::view-transition-old(root) { animation-name: out-right; }
+html:active-view-transition-type(backwards)::view-transition-new(root) { animation-name: in-left; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
