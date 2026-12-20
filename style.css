@@ -1,15 +1,16 @@
-/* Plain on purpose: system fonts, one accent. Each section has its own palette, all drawn
-   from the Sen colours (studio brand/BRAND.md); the current page in the nav takes that
-   palette's accent. Personal pages (home): Sen Minimal. */
+/* Plain on purpose: system fonts, one accent. Four themes from the one Sen palette
+   (studio brand/BRAND.md, 2026-12-20): Core and Dark for the studio, Muted and Muted dark
+   for personal pages, Dark for music. The current nav item takes the theme's mark colour,
+   underlined so it doesn't rely on colour alone. Personal pages (home), light: Muted. */
 :root {
   --ink: #1E1F1D;     /* ink: text */
   --mid: #666662;     /* grey: secondary text */
   --line: #D9D7D0;    /* light grey: rules */
   --paper: #F3F0E8;   /* paper: background */
-  --accent: #5E7385;  /* dusk: links and progress (links stay underlined: 4.3:1) */
+  --accent: #5E7385;  /* dusk: links (underlined, 4.3:1) and progress */
   --panel: #D9D7D0;   /* light grey: progress track */
   --rule: #1E1F1D;    /* line under the page header */
-  --current: #5E7385; /* current page in the nav */
+  --current: #5E7385; /* mark under the current nav item */
 }
 * { box-sizing: border-box; }
 body {
@@ -40,48 +41,30 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line);
 nav { display: flex; gap: 1.25rem; margin-bottom: 2.5rem; font-size: .95rem; }
 nav a { color: var(--mid); text-decoration: none; }
 nav a:hover { color: var(--accent); text-decoration: underline; }
-nav a[aria-current] { color: var(--current); font-weight: 600; }
+nav a[aria-current] { color: var(--current); font-weight: 600; text-decoration: underline 2px var(--current); text-underline-offset: .35em; }
+/* Personal pages, dark: Muted dark. */
 @media (prefers-color-scheme: dark) {
-  /* Until the dark palette for personal pages is picked: Sen core at night. */
-  :root { --ink: #F3F0E8; --mid: #A3A29C; --line: #3A3B38; --paper: #1E1F1D;
-          --accent: #B4CCD8; --panel: #3A3B38; --rule: #A3A29C; --current: #B4CCD8; }
+  :root { --ink: #F3F0E8; --mid: #A2A19B; --line: #40403D; --paper: #1E1F1D;
+          --accent: #B4CCD8; --panel: #40403D; --rule: #A2A19B; --current: #B4CCD8; }
 }
-/* Studio (/studio/): Sen core. Ink, Paper, Pine links and progress on Frost, White oak rule,
-   Clay for the current page. */
+/* Studio (/studio/), light: Core. Pine links and progress on Frost, White oak rules,
+   Clay marks the current page. */
 body.studio {
-  --ink: #1E1F1D; --mid: #73736E; --line: #D9D7D0; --paper: #F3F0E8;
+  --ink: #1E1F1D; --mid: #666662; --line: #D9D7D0; --paper: #F3F0E8;
   --accent: #2F5D4A; --panel: #B4CCD8; --rule: #C9A877; --current: #B5653F;
 }
+/* Dark: the music page always, and the studio page in dark mode. Frost links and progress,
+   White oak rules, Clay marks only (3.9:1 on ink, never text). */
 @media (prefers-color-scheme: dark) {
-  body.studio { --ink: #F3F0E8; --mid: #A3A29C; --line: #3A3B38; --paper: #1E1F1D;
-                --accent: #8DB8A2; --panel: #3C4A50; --rule: #8A7552; --current: #D58A66; }
+  body.studio { --ink: #F3F0E8; --mid: #A2A19B; --line: #40403D; --paper: #1E1F1D;
+                --accent: #B4CCD8; --panel: #2D2E2B; --rule: #C9A877; --current: #B5653F; }
 }
-/* Project with its turning concept model beside the blurb; stacked on narrow screens. */
-.project { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.25rem; align-items: start; }
-.model { margin: 0; }
-.model canvas { display: block; width: 100%; height: 8.5rem; }
-.model figcaption { font-size: .8rem; color: var(--mid); text-align: center; }
-@media (max-width: 34rem) {
-  .project { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
-  .model canvas { height: 11rem; }
-}
-
-/* Music page: Sen negative, the exact inverse of the Sen core, dark in both modes.
-   Night ground, Mist text, Sky links, Pink for the current page, Denim rules, Umber tracks. */
 body.music {
-  --ink: #E1E0E2; --mid: #8C8C91; --line: #365788; --paper: #0C0F17;
-  --accent: #4A9AC0; --panel: #4B3327; --rule: #365788; --current: #D0A2B5;
+  --ink: #F3F0E8; --mid: #A2A19B; --line: #40403D; --paper: #1E1F1D;
+  --accent: #B4CCD8; --panel: #2D2E2B; --rule: #C9A877; --current: #B5653F;
   color-scheme: dark;
 }
-/* Touch screens: links tall enough to tap (about 44 px) without changing the look. */
-html { -webkit-text-size-adjust: 100%; }
-@media (pointer: coarse) {
-  nav a, footer a { display: inline-block; padding: .7rem 0; margin: -.7rem 0; }
-}
-@media (max-width: 34rem) {
-  body { padding-top: 1.5rem; }
-  nav { margin-bottom: 1.75rem; }
-}
+
 /* Sideways page switch (assets/slide.js). Reduced motion gets a plain switch. */
 @view-transition { navigation: auto; }
 @keyframes out-left  { to   { transform: translateX(-100%); } }
