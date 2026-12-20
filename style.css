@@ -72,3 +72,12 @@ body.music {
   --accent: #37A7AE; --panel: #2C3038; --rule: #768FAF; --current: #E78073;
   color-scheme: dark;
 }
+/* Touch screens: links tall enough to tap (about 44 px) without changing the look. */
+html { -webkit-text-size-adjust: 100%; }
+@media (pointer: coarse) {
+  nav a, footer a { display: inline-block; padding: .7rem 0; margin: -.7rem 0; }
+}
+@media (max-width: 34rem) {
+  body { padding-top: 1.5rem; }
+  nav { margin-bottom: 1.75rem; }
+}
