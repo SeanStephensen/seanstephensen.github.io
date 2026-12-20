@@ -13,6 +13,7 @@ A plain personal site that keeps itself current with almost no owner input. Stud
 - When a new product repo is created, add a `[[projects]]` entry.
 
 ## Decisions
+Full log: `docs/decisions.md` (search it before asking the owner anything; studio RULES.md section 13). Summary:
 - 2026-12-18: Domain seanstephensen.ca, if still open when the owner buys it (confirmed unregistered via CIRA RDAP on 2026-12-18). Point it at GitHub Pages (CNAME), don't redirect. Studio page lives under it.
 - 2026-12-18: Personal site; the product design studio (Sen) is one page on it.
 
