@@ -14,8 +14,8 @@ copyright = "© 2026 Sean Stephensen. All rights reserved."
 [studio]
 name = "Sen"      # studio name picked 2026-12-18; full branding in studio#12
 intro = """
-My product design studio. Each project goes through the same stages, from
-requirements to a built prototype, with a review at each gate. CAD,
+My product design studio. Each project moves through the same four phases:
+concept, design, prototype and final build, with a review before each step. CAD,
 electronics, firmware and decisions all live in public GitHub repos, so you
 can follow along or reuse anything.
 """

@@ -18,6 +18,25 @@ STAGES = ["Kickoff", "Brief", "Concept", "Risk prototypes", "Detailed design",
           "Build Rev A", "Test and revise", "Manufacturing readiness", "Build final", "Launch"]
 
 
+# What visitors see: plain phases, not internal stages or gates (studio PROCESS.md
+# "Public phase names"). Stage index -> phase.
+def phase(stage, goal):
+    if stage <= 2:
+        return "Concept"
+    if stage <= 4:
+        return "Design"
+    if stage <= 6:
+        return "Prototype"
+    if stage <= 8:
+        return "Production" if goal == "product" else "Final build"
+    return "Launch"
+
+
+def phases(goal):
+    return ["Concept", "Design", "Prototype", "Production" if goal == "product" else "Final build"] + (
+        ["Launch"] if goal == "product" else [])
+
+
 def read(owner, repo, path, local):
     if local:
         p = Path(local) / repo / path
@@ -38,17 +57,18 @@ def project(owner, repo, local):
     desc = next((p for p in paras if not p.startswith(("#", "!", "|", "-", "*", "```"))), "")
     desc = desc.replace(" Personal project, built in the open.", "")
     status = read(owner, repo, "docs/status.toml", local)
-    stage, pct = None, None
+    stage, pct, goal = None, None, "personal"
     if status:
         st = tomllib.loads(status)
         stages = [i for i in range(len(STAGES)) if i not in set(st.get("skip", []))]
-        if st.get("goal", "personal") != "product":
+        goal = st.get("goal", "personal")
+        if goal != "product":
             stages = [i for i in stages if i != 9]
         crit = st.get("criteria", [])
         frac = sum(1 for c in crit if c.get("done")) / len(crit) if crit else 0
         stage = st["stage"]
         pct = round(100 * (stages.index(stage) + frac) / len(stages))
-    return dict(repo=repo, title=title, desc=desc, stage=stage, pct=pct,
+    return dict(repo=repo, title=title, desc=desc, stage=stage, pct=pct, goal=goal,
                 url=f"https://github.com/{owner}/{repo}")
 
 
@@ -94,7 +114,10 @@ def cards(projects):
     for p in projects:
         prog = ""
         if p["stage"] is not None:
-            prog = (f'<p class="stage">Stage {p["stage"]}: {escape(STAGES[p["stage"]])}</p>'
+            ph, all_ = phase(p["stage"], p["goal"]), phases(p["goal"])
+            i = all_.index(ph)
+            nxt = f' <span class="small">· next: {escape(all_[i + 1].lower())}</span>' if i + 1 < len(all_) else ""
+            prog = (f'<p class="stage">{escape(ph)} phase{nxt}</p>'
                     f'<div class="bar" role="img" aria-label="{p["pct"]}% complete">'
                     f'<span style="width:{max(p["pct"], 2)}%"></span></div>')
         out.append(f"""
