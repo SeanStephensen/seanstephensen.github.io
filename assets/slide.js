@@ -1,9 +1,12 @@
-// Sideways page switch: home, studio and music sit in a row. Moving right slides the
+// Sideways page switch: the pages sit in a row in nav order (home, studio, then the
+// personal pages, listed by build.py in <meta name="page-order">). Moving right slides the
 // next page in from the right; moving left slides it in from the left. Phones can swipe.
 // Uses cross-document view transitions (Chrome, Edge, Safari 18.2+); other browsers just
 // switch pages. Loaded in <head> so the reveal handler is in place before first paint.
 (() => {
-  const order = path => /\/music\//.test(path) ? 2 : /\/studio\//.test(path) ? 1 : 0;
+  const meta = document.querySelector('meta[name="page-order"]');
+  const pages = meta ? meta.content.split(",").filter(Boolean) : [];
+  const order = path => pages.findIndex(p => path.includes("/" + p)) + 1;
   const KEY = "slide-dir";
   const dirTo = url => {
     const a = order(location.pathname), b = order(new URL(url, location.href).pathname);

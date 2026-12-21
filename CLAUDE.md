@@ -12,6 +12,7 @@ A plain personal site that keeps itself current with almost no owner input. Stud
 - `build.py` pulls each project's title, description and stage from its public repo (README first paragraph, `docs/status.toml`).
 - `.github/workflows/pages.yml` rebuilds daily and on push, and deploys to GitHub Pages.
 - When a new product repo is created, add a `[[projects]]` entry.
+- Personal pages (Music, Games...) are `[[pages]]` entries in `site.toml`, built by the same `page()` template; extra files in `personal/<slug>/`. `assets/slide.js` reads the nav order from `<meta name="page-order">`.
 
 ## Decisions
 Full log: `docs/decisions.md` (search it before asking the owner anything; studio RULES.md section 13). Summary:
