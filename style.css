@@ -1,6 +1,6 @@
 /* Plain on purpose: system fonts, one accent. Four themes from the one Sen palette
    (studio brand/BRAND.md, 2026-12-20): Core and Dark for the studio, Muted and Muted dark
-   for personal pages, Dark for music. The current nav item takes the theme's mark colour,
+   for personal pages, Dark for personal pages that ask for it (music). The current nav item takes the theme's mark colour,
    underlined so it doesn't rely on colour alone. Personal pages (home), light: Muted. */
 :root {
   --ink: #1E1F1D;     /* ink: text */
@@ -53,13 +53,13 @@ body.studio {
   --ink: #1E1F1D; --mid: #666662; --line: #D9D7D0; --paper: #F3F0E8;
   --accent: #2F5D4A; --panel: #B4CCD8; --rule: #C9A877; --current: #B5653F;
 }
-/* Dark: the music page always, and the studio page in dark mode. Frost links and progress,
+/* Dark: personal pages with theme "dark" always (music), and the studio page in dark mode. Frost links and progress,
    White oak rules, Clay marks only (3.9:1 on ink, never text). */
 @media (prefers-color-scheme: dark) {
   body.studio { --ink: #F3F0E8; --mid: #A2A19B; --line: #40403D; --paper: #1E1F1D;
                 --accent: #B4CCD8; --panel: #2D2E2B; --rule: #C9A877; --current: #B5653F; }
 }
-body.music {
+body.dark {
   --ink: #F3F0E8; --mid: #A2A19B; --line: #40403D; --paper: #1E1F1D;
   --accent: #B4CCD8; --panel: #2D2E2B; --rule: #C9A877; --current: #B5653F;
   color-scheme: dark;

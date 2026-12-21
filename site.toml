@@ -28,12 +28,27 @@ repo = "alarm-clock"
 [[projects]]
 repo = "keyboard"
 
-# Music page. Shows "Coming soon." until a project is listed.
-[music]
+# ---------------------------------------------------------------------------
+# Personal pages (owned by the Personal project, see OWNERS.md). One [[pages]]
+# entry = one page and one nav item, in this order after the studio page.
+#   slug    folder name in the address: seanstephensen.ca/<slug>/
+#   title   nav label and page heading
+#   theme   "muted" (light or dark with the visitor's system) or "dark" (always dark)
+#   intro   optional line under the heading
+#   text    optional paragraphs, blank line between them
+#   heading optional heading above the items, default "Projects"
+#   [[pages.items]]  title, desc, optional url. No text and no items shows "Coming soon."
+# Extra files for a page (images, audio, a game) go in personal/<slug>/ and are
+# published at /<slug>/ as they are.
+
+[[pages]]
+slug = "music"
+title = "Music"
+theme = "dark"
 intro = ""
 
 # One entry per music project, newest first. url is optional.
-# [[music.projects]]
+# [[pages.items]]
 # title = "Band or project name"
 # desc = "One or two sentences."
 # url = "https://..."

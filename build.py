@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Build index.html and studio/index.html from site.toml and each project's repo.
+"""Build the site from site.toml and each project's repo.
+
+Pages: home, studio/, then one folder per [[pages]] entry in site.toml (music/, ...).
 
 Usage:
-  python3 build.py               # fetch READMEs and status from GitHub (used by the Action)
+  python3 build.py               # fetch READMEs and status from GitHub, write next to this file
   python3 build.py --local DIR   # read from local clones in DIR/<repo>/ instead
+  python3 build.py --out _site   # write a complete, deployable site to _site/ (used by the Action)
 """
+import argparse
 import re
+import shutil
 import sys
 import tomllib
 import urllib.request
@@ -79,9 +84,13 @@ def shell(site, title, body, root, page):
     foot = " · ".join(f'<a href="{escape(u)}">{l}</a>' for l, u in links if u)
     if site.get("email"):
         foot += f' · {escape(site["email"])}'
-    pages = [("", site["name"]), ("studio/", site["studio"]["name"]), ("music/", "Music")]
+    pages = [("", site["name"]), ("studio/", site["studio"]["name"])] + [
+        (f'{p["slug"]}/', p["title"]) for p in site.get("pages", [])]
     nav = " ".join(f'<a href="{root}{p}"{' aria-current="page"' if p == page else ""}>{escape(n)}</a>'
                    for p, n in pages)
+    order = ",".join(p for p, _ in pages[1:])
+    theme = "studio" if page == "studio/" else next(
+        (p["theme"] for p in site.get("pages", []) if f'{p["slug"]}/' == page), "muted")
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -95,9 +104,10 @@ def shell(site, title, body, root, page):
 <meta name="theme-color" content="#F3F0E8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1E1F1D" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="{root}style.css">
+<meta name="page-order" content="{order}">
 <script src="{root}assets/slide.js"></script>
 </head>
-<body class="{ {"": "personal", "studio/": "studio", "music/": "music"}[page] }">
+<body class="{THEMES[theme]}">
 <nav>{nav}</nav>
 {body}
 <footer>
@@ -107,6 +117,12 @@ def shell(site, title, body, root, page):
 </body>
 </html>
 """
+
+
+# Themes from the one Sen palette (studio brand/BRAND.md). Personal pages pick muted
+# (light/dark with the system) or dark (always dark); studio is the studio page's own.
+THEMES = {"muted": "personal", "dark": "dark", "studio": "studio"}
+RESERVED = {"studio", "assets", "personal", "docs"}
 
 
 def cards(projects):
@@ -173,10 +189,10 @@ def studio(site, projects):
     return shell(site, f"{st['name']} · {site['name']}", body, "../", "studio/")
 
 
-def music(site):
-    m = site.get("music", {})
+def page(site, pg):
+    """A personal page from a [[pages]] entry: title, optional intro and text, then items."""
     items = []
-    for p in m.get("projects", []):
+    for p in pg.get("items", []):
         title = escape(p["title"])
         if p.get("url"):
             title = f'<a href="{escape(p["url"])}">{title}</a>'
@@ -185,27 +201,65 @@ def music(site):
       <h3>{title}</h3>
       <p>{flat(p.get("desc", ""))}</p>
     </article>""")
+    text = "".join(f"\n  <p>{flat(t)}</p>" for t in re.split(r"\n\s*\n", pg.get("text", "")) if t.strip())
+    heading = escape(pg.get("heading", "Projects"))
+    section = f'<section><h2>{heading}</h2>{"".join(items)}</section>' if items else ""
+    if not text and not section:
+        section = "<p>Coming soon.</p>"
     body = f"""<header>
-  <h1>Music</h1>
-  {f'<p class="tagline">{flat(m["intro"])}</p>' if m.get("intro", "").strip() else ""}
+  <h1>{escape(pg["title"])}</h1>
+  {f'<p class="tagline">{flat(pg["intro"])}</p>' if pg.get("intro", "").strip() else ""}
 </header>
-<main>
-  {f'<section><h2>Projects</h2>{"".join(items)}</section>' if items else "<p>Coming soon.</p>"}
+<main>{text}
+  {section}
 </main>"""
-    return shell(site, f"Music · {site['name']}", body, "../", "music/")
+    return shell(site, f"{pg['title']} · {site['name']}", body, "../", f"{pg['slug']}/")
+
+
+def check_pages(site):
+    seen = set()
+    for pg in site.get("pages", []):
+        slug, theme = pg.get("slug", ""), pg.setdefault("theme", "muted")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", slug) or slug in RESERVED or slug in seen:
+            sys.exit(f"site.toml: [[pages]] slug {slug!r} must be unique, lower-case letters, digits "
+                     f"and dashes, and not one of {sorted(RESERVED)}")
+        if theme not in ("muted", "dark"):
+            sys.exit(f"site.toml: page {slug!r} theme must be \"muted\" or \"dark\", not {theme!r}")
+        if not pg.get("title"):
+            sys.exit(f"site.toml: page {slug!r} needs a title")
+        seen.add(slug)
 
 
 def main():
-    local = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == "--local" else None
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--local", metavar="DIR", help="read project repos from local clones in DIR")
+    ap.add_argument("--out", metavar="DIR", help="write a complete site to DIR (default: next to build.py)")
+    args = ap.parse_args()
     here = Path(__file__).parent
+    out = Path(args.out) if args.out else here
     site = tomllib.loads((here / "site.toml").read_text())
-    projects = [project(site["github"], p["repo"], local) for p in site["projects"]]
-    (here / "index.html").write_text(home(site, projects))
-    (here / "studio").mkdir(exist_ok=True)
-    (here / "studio" / "index.html").write_text(studio(site, projects))
-    (here / "music").mkdir(exist_ok=True)
-    (here / "music" / "index.html").write_text(music(site))
-    print(f"built index.html, studio/ and music/: {len(projects)} projects")
+    check_pages(site)
+    projects = [project(site["github"], p["repo"], args.local) for p in site["projects"]]
+
+    def write(rel, html):
+        f = out / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(html)
+
+    write("index.html", home(site, projects))
+    write("studio/index.html", studio(site, projects))
+    for pg in site.get("pages", []):
+        # Extra files for a page (images, a game) live in personal/<slug>/ and are copied as-is.
+        extra = here / "personal" / pg["slug"]
+        if extra.is_dir():
+            shutil.copytree(extra, out / pg["slug"], dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns("index.html"))
+        write(f"{pg['slug']}/index.html", page(site, pg))
+    if out != here:
+        shutil.copy(here / "style.css", out)
+        shutil.copytree(here / "assets", out / "assets", dirs_exist_ok=True)
+    names = ", ".join(["studio/"] + [p["slug"] + "/" for p in site.get("pages", [])])
+    print(f"built index.html, {names}: {len(projects)} projects")
 
 
 if __name__ == "__main__":
