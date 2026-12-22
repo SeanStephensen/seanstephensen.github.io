@@ -1,7 +1,7 @@
 // Every setting the panel shows. Add a line here to expose a new one.
 // at: 'group' (one value for all) or 'each' (a value for everyone that individuals can override)
 // when(g, c): show it only if it matters. g = group settings, c = the performer's settings.
-const RULES = { center: 'Move to center', away: 'Move away', contrary: 'Mirror their movement', interval: 'Keep an interval', consonant: 'Find a consonant note', triad: 'Form a triad', follow: 'Follow one voice', wander: 'Wander freely', lock: 'Lock on a pitch', hold: 'Hold the starting note' };
+const RULES = { center: 'Move to center', away: 'Move away', contrary: 'Mirror their movement', interval: 'Keep an interval', consonant: 'Find a consonant note', choose: 'Choose their own note', triad: 'Form a triad', follow: 'Follow one voice', wander: 'Wander freely', lock: 'Lock on a pitch', hold: 'Hold the starting note' };
 const WAVES = { sine: 'Sine', triangle: 'Triangle', choir: 'Choir (soft vowel)', organ: 'Organ', sawtooth: 'Sawtooth', square: 'Square' };
 const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const listens = c => !['wander', 'lock', 'hold'].includes(c.rule);
@@ -21,10 +21,17 @@ const SETTINGS = [
   { sec: 'Who hears whom', at: 'group', key: 'blend', label: 'Room to pitch balance', min: 0, max: 1, step: 0.01, hint: '0 is room only, 1 is pitch only. An octave counts as much as the width of the room.', when: g => g.assign === 'blend' },
   { sec: 'Who hears whom', at: 'group', key: 'prefer', label: 'Prefer', opts: { near: 'The closest', far: 'The farthest' }, when: g => dyn(g) && !shuf(g) },
   { sec: 'Who hears whom', at: 'each', key: 'reach', label: 'Hearing distance', unit: 'room widths', min: 0.05, max: 1.5, step: 0.01, when: dyn },
-  { sec: 'Who hears whom', at: 'group', key: 'reassign', label: 'Choose again every', unit: 's', min: 0.02, max: 20, hard: 600, step: 0.02, when: dyn },
-  { sec: 'Who hears whom', at: 'group', key: 'shuffle', label: 'When they reshuffle', opts: { own: 'Each at their own moment, more or less', together: 'Everyone at once' }, when: shuf },
+  { sec: 'Who hears whom', at: 'group', key: 'reassign', label: 'Choose again every', unit: 's', min: 0.02, max: 20, hard: 600, step: 0.02, when: g => dyn(g) && !shuf(g) },
+  { sec: 'Who hears whom', at: 'each', key: 'swapEvery', label: 'Headphones change every', unit: 's', min: 0.2, max: 30, hard: 3600, step: 0.1, when: shuf },
+  { sec: 'Who hears whom', at: 'group', key: 'shuffle', label: 'When the headphones change', opts: { phase: 'Spread out, one singer after another', offset: 'At the offset I set for each singer', own: 'Loosely, a little early or late', together: 'All on the same pulse' }, when: shuf },
+  { sec: 'Who hears whom', at: 'each', key: 'swapOffset', label: 'Offset', unit: 'fraction of the interval', min: 0, max: 1, step: 0.01, hint: 'Set this for each singer under Individuals.', when: g => shuf(g) && g.shuffle === 'offset' },
 
   { sec: 'Rule', at: 'each', key: 'rule', label: 'What they do with what they hear', opts: RULES },
+  { sec: 'Rule', at: 'each', key: 'taste', label: 'Taste', min: -1, max: 1, step: 0.05, hint: '−1 blends, 0 is purely random, 1 clashes. It leans their choices and never forbids a note.', when: (g, c) => c.rule === 'choose' },
+  { sec: 'Rule', at: 'each', key: 'chooseWhen', label: 'When they reconsider', opts: { heard: 'When anything they hear changes', swap: 'Only when their headphones change' }, when: (g, c) => c.rule === 'choose' },
+  { sec: 'Rule', at: 'each', key: 'restless', label: 'Chance they move', min: 0, max: 1, step: 0.01, hint: '0 always keeps the note, 1 always picks a new one.', when: (g, c) => c.rule === 'choose' },
+  { sec: 'Rule', at: 'each', key: 'leap', label: 'Farthest leap', unit: 'semitones', min: 1, max: 36, hard: 96, step: 1, when: (g, c) => c.rule === 'choose' },
+  { sec: 'Rule', at: 'each', key: 'doubles', label: 'May double a note they hear', check: 1, when: (g, c) => c.rule === 'choose' },
   { sec: 'Rule', at: 'each', key: 'triads', label: 'Which triads count', opts: { basic: 'Major and minor', all: 'Major, minor, diminished, augmented' }, when: (g, c) => c.rule === 'triad' },
   { sec: 'Rule', at: 'each', key: 'noTriad', label: 'If no triad is possible', opts: { hold: 'Hold their note and wait', one: 'Fit with one of them', search: 'Try a random note' }, hint: 'For example, F♯ and G belong to no major or minor triad.', when: (g, c) => c.rule === 'triad' },
   { sec: 'Rule', at: 'each', key: 'lockHz', label: 'Locked pitch', freq: 1, hint: 'Held exactly, whatever the range or scale.', when: (g, c) => c.rule === 'lock' },

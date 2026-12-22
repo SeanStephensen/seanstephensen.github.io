@@ -23,9 +23,19 @@
     a4: 440, average: 'musical'
   };
   const EACH = {
-    k: 2, startHz: 220, custom: '', reach: 1.5, rule: 'center', triads: 'basic', noTriad: 'hold', lockHz: 110, interval: 7, gap: 48, delay: 0, tolerance: 0, wobble: 0,
+    k: 2, swapEvery: 5, swapOffset: 0, startHz: 220, custom: '', reach: 1.5, rule: 'center', triads: 'basic', noTriad: 'hold', taste: 0, chooseWhen: 'heard', restless: 0.5, leap: 12, doubles: false, lockHz: 110, interval: 7, gap: 48, delay: 0, tolerance: 0, wobble: 0,
     lo: 110, hi: 880, edge: 'stop', pitchSpeed: 2, stepRate: 1, maxStep: 1,
     motion: 'random', motionSpeed: 0.08, turn: 1.5, wave: 'sine', level: 0.8
+  };
+  // How rough two notes sound together (Plomp and Levelt's curve, summed over five overtones as Sethares does).
+  // About 0 for a unison or octave, highest for clusters. The scale is only meant for comparing notes.
+  const roughness = (m1, m2) => {
+    const a = 440 * 2 ** ((m1 - 69) / 12), b = 440 * 2 ** ((m2 - 69) / 12); let sum = 0;
+    for (let i = 1; i <= 5; i++) for (let j = 1; j <= 5; j++) {
+      const x = a * i, y = b * j, s = 0.24 * Math.abs(x - y) / (0.021 * Math.min(x, y) + 19);
+      sum += 0.8 ** (i + j) * (Math.exp(-3.5 * s) - Math.exp(-5.75 * s));
+    }
+    return sum;
   };
   const makeScene = (group = {}, each = {}, own = {}) =>
     ({ group: { ...GROUP, ...group }, each: { ...EACH, ...each }, own: JSON.parse(JSON.stringify(own)) });
@@ -108,7 +118,7 @@
       const frac = g.start === 'spread' ? (n > 1 ? i / (n - 1) : 0.5) : g.start === 'same' ? 0.5 : u;
       const [x, y] = this.place(i, a, r);
       return { x, y, dir: r() * 6.2832, pitch: this.fit(g.start === 'manual' ? toMidi(c.startHz, g.a4) : c.min + frac * (c.max - c.min), c), hears: [], phase: r(),
-        acc: 0, left: null, wander: null, retreat: null, jumps: 0, steps: 0, sign: r() < 0.5 ? -1 : 1 };
+        acc: 0, left: null, last: null, goal: null, wander: null, retreat: null, jumps: 0, steps: 0, sign: r() < 0.5 ? -1 : 1 };
     }
     place(i, a, r) {
       const { layout, n } = this.scene.group;
@@ -118,7 +128,7 @@
       return [0.06 + 0.88 * r(), 0.06 + 0.88 * r()];
     }
 
-    scatterPitch() { this.p.forEach((p, i) => { const c = this.cfg[i]; p.pitch = this.fit(c.min + this.rand() * (c.max - c.min), c); p.acc = 0; p.jumps++; p.wander = p.retreat = null; }); this.still = null; }
+    scatterPitch() { this.p.forEach((p, i) => { const c = this.cfg[i]; p.pitch = this.fit(c.min + this.rand() * (c.max - c.min), c); p.acc = 0; p.jumps++; p.wander = p.retreat = p.goal = null; }); this.still = null; }
     scatterPlace() { this.p.forEach(p => { p.x = 0.06 + 0.88 * this.rand(); p.y = 0.06 + 0.88 * this.rand(); }); this.sinceWire = Infinity; }
 
     gapXY(a, b) {
@@ -170,11 +180,15 @@
       const g = this.scene.group, n = g.n, r = this.rand;
       this.p.forEach((p, i) => {
         const c = this.cfg[i], first = p.left === null || p.shuffled !== c.k || p.hears.some(j => j >= n);
-        if (!first) { p.left = Math.min(p.left - dt, g.reassign * 1.2); if (p.left > 1e-9) return; }
+        // Fixed timings follow the clock, so an interval or offset changed while playing takes hold at once.
+        const every = Math.max(DT, c.swapEvery), off = g.shuffle === 'phase' ? i / n : g.shuffle === 'offset' ? c.swapOffset : 0;
+        const until = () => { const x = (((off * every - this.t) % every) + every) % every; return x < 1e-6 ? every : x; };
+        const retimed = p.every !== every + '/' + off; p.every = every + '/' + off;
+        if (!first) { if (retimed && g.shuffle !== 'own') p.left = until(); else p.left = Math.min(p.left - dt, every * 1.2); if (p.left > 1e-6) return; }
         const all = []; for (let j = 0; j < n; j++) if (j !== i && (c.reach >= 1.5 || Math.hypot(...this.gapXY(p, this.p[j])) <= c.reach)) all.push(j);
         const out = []; while (out.length < c.k && all.length) out.push(all.splice(Math.floor(r() * all.length), 1)[0]);
         p.hears = out; p.shuffled = c.k;
-        p.left = g.shuffle === 'together' ? (first ? g.reassign - this.t % g.reassign : g.reassign) : g.reassign * (first ? 0.2 + r() : 0.8 + 0.4 * r());
+        p.left = g.shuffle !== 'own' ? (first ? until() : every) : every * (first ? 0.2 + r() : 0.8 + 0.4 * r());
       });
     }
 
@@ -206,6 +220,20 @@
       return list.reduce((a, m) => a + m, 0) / list.length;
     }
 
+    // Free choice. Taste 0 is purely random; below 0 leans to notes that blend with what they hear, above 0 to notes that clash.
+    choose(me, heard, c) {
+      const r = this.rand, disc = this.scene.group.pitchMode === 'discrete';
+      let can = disc ? c.notes : Array.from({ length: 40 }, () => c.min + r() * (c.max - c.min));
+      const keep = f => { const x = can.filter(f); if (x.length) can = x; };
+      keep(m => Math.abs(m - me) > 0.01); keep(m => Math.abs(m - me) <= c.leap + 0.01);
+      if (!c.doubles) keep(m => heard.every(h => Math.abs((m - h) - 12 * Math.round((m - h) / 12)) > 0.3));
+      if (!c.taste) return can[Math.floor(r() * can.length)];
+      const z = can.map(m => heard.reduce((s, h) => s + roughness(m, h), 0)), lo = Math.min(...z), hi = Math.max(...z);
+      const w = z.map(x => Math.exp(7 * c.taste * (hi > lo ? (x - lo) / (hi - lo) : 0))); let u = r() * w.reduce((a, b) => a + b, 0);
+      for (let i = 0; i < can.length; i++) if ((u -= w[i]) <= 0) return can[i];
+      return can[can.length - 1];
+    }
+
     // Where does this performer want to go? Returns a pitch, or null to stay put.
     want(p, i, c) {
       const me = p.pitch, r = this.rand;
@@ -218,6 +246,12 @@
       if (!p.hears.length) return null;
       const heard = p.hears.map(j => this.heardPitch(j, c.delay));
       if (c.rule === 'follow') return heard[0];
+      if (c.rule === 'choose') {
+        const who = p.hears.join(), l = p.last, news = l && (l.who !== who || (c.chooseWhen === 'heard' && heard.some((h, q) => Math.abs(h - l.heard[q]) > 0.4)));
+        if (!l || news) p.last = { who, heard };
+        if (news && r() < c.restless) p.goal = this.choose(me, heard, c);
+        return p.goal;
+      }
       if (c.rule === 'triad') {
         const disc = this.scene.group.pitchMode === 'discrete', all = c.triads === 'all'; let best = null;
         const near = m => { // closest octave of a note that this performer can sing
@@ -368,8 +402,15 @@
         { k: 3, rule: 'consonant', stepRate: 0.5, maxStep: 2, motionSpeed: 0.12, wave: 'choir', wobble: 0, edge: 'octave' },
         merge(8, satb(8), i => i === 0 || i === 6 ? { rule: 'wander', stepRate: 0.3 } : {})) },
     { id: 'headphones', name: 'Triad headphones', note: 'A choir where everyone holds one note and hears two random people, who change about every five seconds. Each singer jumps to whatever note completes a major or minor triad.',
-      scene: makeScene({ n: 8, assign: 'shuffle', reassign: 5, shuffle: 'own', layout: 'circle', seed: 12, pitchMode: 'discrete', scale: 'chromatic', timing: 'free' },
+      scene: makeScene({ n: 8, assign: 'shuffle', shuffle: 'own', layout: 'circle', seed: 12, pitchMode: 'discrete', scale: 'chromatic', timing: 'free' },
         { k: 2, rule: 'triad', stepRate: 1, maxStep: 60, motion: 'still', wave: 'choir' }, satb(8)) },
+    { id: 'free', name: 'Free choir', note: 'Everyone holds one note and hears two random people. The headphones change every five seconds, at a different moment for each singer. When something they hear changes, a singer may pick any note they like.',
+      scene: makeScene({ n: 8, assign: 'shuffle', shuffle: 'phase', layout: 'circle', seed: 21, pitchMode: 'discrete', scale: 'chromatic', timing: 'free' },
+        { k: 2, swapEvery: 5, rule: 'choose', taste: 0, restless: 0.4, stepRate: 1, maxStep: 60, motion: 'still', wave: 'choir' }, satb(8)) },
+    { id: 'characters', name: 'Choir of characters', note: 'The free choir with personalities. Some singers like to blend, some like to clash, and each one’s headphones change at their own pace.',
+      scene: makeScene({ n: 8, assign: 'shuffle', shuffle: 'phase', layout: 'circle', seed: 8, pitchMode: 'discrete', scale: 'chromatic', timing: 'free' },
+        { k: 2, rule: 'choose', restless: 0.4, stepRate: 1, maxStep: 60, motion: 'still', wave: 'choir' },
+        merge(8, satb(8), i => ({ swapEvery: [7, 5, 4, 9, 6, 3.5, 8, 5.5][i], taste: [-0.9, -0.4, 0.8, -0.7, 0, 0.5, -0.8, 0.9][i] }))) },
     { id: 'chord', name: 'Held bass chord', note: 'Performers 1 and 2 lock on A2 and E3. The other six improvise around them.',
       scene: makeScene({ n: 8, assign: 'space', layout: 'random', seed: 5, pitchMode: 'discrete', scale: 'minorPentatonic', keyNote: 9, timing: 'free' },
         { k: 3, rule: 'consonant', stepRate: 0.9, maxStep: 2, motionSpeed: 0.12, lo: 220, hi: 880, edge: 'octave' },
@@ -387,6 +428,6 @@
       scene: makeScene({ n: 8, assign: 'static', pattern: 'right', layout: 'circle' }, { k: 1, delay: 2, motion: 'still', pitchSpeed: 6 }) }
   ];
 
-  const api = { Sim, makeScene, PRESETS, SCALES, VOICES, GROUP, EACH, DT, toMidi, toHz, notesBetween, readMicro, satb, TRIADS };
+  const api = { Sim, makeScene, PRESETS, SCALES, VOICES, GROUP, EACH, DT, toMidi, toHz, notesBetween, readMicro, satb, TRIADS, roughness };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Performers = api;
 })(typeof self !== 'undefined' ? self : this);
