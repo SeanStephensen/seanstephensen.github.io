@@ -62,3 +62,8 @@ intro = ""
 # title = "Band or project name"
 # desc = "One or two sentences."
 # url = "https://..."
+
+[[pages.items]]
+title = "Virtual performers"
+desc = "A generative instrument that runs in the browser. A group of performers each sing a tone, hear only some of the others, and adjust their pitch by a rule. Pick a starting scene, turn the sound on, and change anything."
+url = "virtual-performers.html"
