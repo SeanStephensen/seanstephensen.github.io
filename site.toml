@@ -20,13 +20,25 @@ electronics, firmware and decisions all live in public GitHub repos, so you
 can follow along or reuse anything.
 """
 
-# One entry per project, newest first. Title, description and progress come
-# from each repo's README.md and docs/status.toml, so they stay current.
+# One entry per project, newest first. Description and progress come from each
+# repo's README.md and docs/status.toml, so they stay current.
+#   name       product name shown on the site (else the README title)
+#   kind       plain descriptor shown beside the name
+#   name_note  optional one line on where the name comes from
+#   desc       optional; overrides the README's first paragraph
 [[projects]]
 repo = "alarm-clock"
+name = "Vak"
+kind = "Alarm clock"
+name_note = "From Icelandic for wake."
 
 [[projects]]
 repo = "keyboard"
+name = "Lim"
+kind = "Keyboard"
+name_note = "From limma, a small musical interval."
+# Until the keyboard README catches up with the concept (a pointing stick on each half):
+desc = "A split, semi-staggered, low-profile keyboard with a pointing stick on each half, a small screen and a knob."
 
 # ---------------------------------------------------------------------------
 # Personal pages (owned by the Personal project, see OWNERS.md). One [[pages]]

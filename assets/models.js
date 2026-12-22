@@ -9,12 +9,12 @@
 
 const DEG = Math.PI / 180;
 
-// K1 keyboard: two halves, each a box [cx, cy, cz, w, d, h, turn°], key grid on top,
-// trackpoint and knob on the right half, screen on the left.
+// Lim (K1) keyboard: two halves, each a box [cx, cy, cz, w, d, h, turn°], key grid on top,
+// a pointing stick on each half, knob on the right half, screen on the left.
 function keyboard() {
   const BOXES = [[-78, 0, 0, 132, 96, 10, 12], [78, 0, 0, 132, 96, 10, -12]];
   const GRID = { rows: 5, cols: 6, inset: 8 };
-  const DOTS = [[1, 18, -2, 3.5], [1, 52, 36, 7]];   // [box, x, y, r]: trackpoint, knob
+  const DOTS = [[0, -18, -2, 3.5], [1, 18, -2, 3.5], [1, 52, 36, 7]];   // [box, x, y, r]: pointing sticks, knob
   const PANELS = [[0, -36, 36, 36, 14]];            // [box, x, y, w, d]: screen
   const faces = [];
   BOXES.forEach((b, bi) => {
@@ -37,11 +37,12 @@ function keyboard() {
   return { faces, caption: "Concept sketch" };
 }
 
-// A1 alarm clock: a symmetric L seen face-on, extruded front to back. Only a "could" idea
-// (requirement R-42, tip it over to arm or clear the alarm), so it is labelled as one.
+// Vak (A1) alarm clock: a solid block around a flush 4-inch-class screen (84.8 x 63.6 mm window,
+// about 10 mm border). Sunrise light slot on top, speaker slots on the side, USB-C on the back.
+// No visible buttons: it is worked by touch and by tipping it. Same numbers as widgets/a1.
 function alarmClock() {
-  const CORNERS = [[-55, -55, 14], [55, -55, 14], [55, 55, 10], [17, 55, 10], [17, -17, 8], [-55, -17, 10]];  // [x, z, radius]
-  const DEPTH = 30;   // half depth
+  const CORNERS = [[-52, -42, 6], [52, -42, 6], [52, 42, 6], [-52, 42, 6]];   // the face: [x, z, radius], 104 x 84
+  const DEPTH = 20;   // half depth
   const PROF = CORNERS.flatMap(([x, z, r], i) => {
     const A = CORNERS[(i + CORNERS.length - 1) % CORNERS.length], B = CORNERS[(i + 1) % CORNERS.length];
     const u = [A[0] - x, A[1] - z], w = [B[0] - x, B[1] - z], lu = Math.hypot(...u), lw = Math.hypot(...w);
@@ -53,12 +54,13 @@ function alarmClock() {
   const back = { n: [0, 1, 0], pts: PROF.map(([x, z]) => [x, DEPTH, z]).reverse(), marks: [], accents: [] };
   const sides = PROF.map(([x0, z0], i) => { const [x1, z1] = PROF[(i + 1) % PROF.length], l = Math.hypot(x1 - x0, z1 - z0);
     return { n: [(z1 - z0) / l, 0, -(x1 - x0) / l], pts: [[x0, -DEPTH, z0], [x1, -DEPTH, z1], [x1, DEPTH, z1], [x0, DEPTH, z0]], round: l < 8, marks: [], accents: [] }; });
-  const topAt = z => sides.find(f => !f.round && f.n[2] > 0.99 && Math.abs(f.pts[0][2] - z) < 0.5);
-  front.accents.push([[-45, -30, -47], [8, -30, -47], [8, -30, -25], [-45, -30, -25]]);                  // screen on the foot
-  [5, 15, 25, 35].forEach(z => front.marks.push([[26, -30, z], [46, -30, z]]));                          // speaker slots
-  topAt(-17).accents.push([[-45, -6, -17], [5, -6, -17], [5, 0, -17], [-45, 0, -17]]);                  // sunrise light slot
-  topAt(55).accents.push(Array.from({ length: 16 }, (_, i) => [36 + 7 * Math.cos(i * 22.5 * DEG), 7 * Math.sin(i * 22.5 * DEG), 55]));  // snooze button
-  return { faces: [front, back, ...sides], caption: "Concept sketch: one idea being explored" };
+  const side = (n, at) => sides.find(f => !f.round && Math.abs(f.n[0] - n[0]) < 1e-6 && Math.abs(f.n[2] - n[2]) < 1e-6 && at(f));
+  front.accents.push([[-42.4, -20, -31.8], [42.4, -20, -31.8], [42.4, -20, 31.8], [-42.4, -20, 31.8]]);   // flush screen
+  side([0, 0, 1], () => true).accents.push([[-30, -4, 42], [30, -4, 42], [30, 2, 42], [-30, 2, 42]]);     // sunrise light slot
+  back.accents.push([[-4.5, 20, -34], [4.5, 20, -34], [4.5, 20, -30.5], [-4.5, 20, -30.5]]);              // USB-C
+  const right = side([1, 0, 0], () => true);
+  [-18, -10, -2, 6].forEach(z => right.marks.push([[52, -10, z], [52, 10, z]]));                          // speaker slots
+  return { faces: [front, back, ...sides], caption: "Concept sketch" };
 }
 
 export const MODELS = { keyboard: keyboard(), "alarm-clock": alarmClock() };
