@@ -21,41 +21,45 @@ function clean(s) {
 }
 
 const keep = store.get('performers-v1') || {};
-let work = keep.work || {}, mine = keep.mine || {}, db = null; // work: edited copy of each scene. mine: saved scenes.
-let current = keep.current || 'neighbours';
+let work = keep.work || {}, mine = {}; // work: your edited copy of each starting point. mine: favourites, filled in by storage.js.
+let current = PRESETS.some(p => p.id === keep.current) ? keep.current : 'neighbours';
 const original = id => { const p = PRESETS.find(x => x.id === id); return p ? clean(p.scene) : mine[id] ? clean(mine[id].scene) : null; };
-if (!original(current)) current = 'neighbours';
-let scene = clean(work[current] || original(current)), sim = new Sim(scene);
+let scene = clean(work[current] || original(current)), sim = new Sim(scene), take = new Take(scene);
 let sel = new Set([0]), tab = 'group', ears = -1, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, soundOn = false, sound = null;
 let undo = [], last = JSON.stringify(scene), traces = [], span = 40;
-const persist = () => store.set('performers-v1', { work, mine, current });
+const persist = () => store.set('performers-v1', { work, current });
 
 function changed(d) { // after any edit
-  sim.set(scene); if (d && d.restart) restart();
+  take.takeOver(sim); sim.set(scene); if (d && d.restart) restart(); else take.addScene(sim, scene);
   sel = new Set([...sel].filter(i => i < scene.group.n)); if (!sel.size) sel.add(0); if (ears >= scene.group.n) ears = -1;
   roster(); feedback();
 }
 function commit() {
   const now = JSON.stringify(scene); if (now === last) return;
   undo.push(last); if (undo.length > 100) undo.shift(); last = now; $('undo').disabled = false;
-  if (now === JSON.stringify(original(current))) delete work[current]; else work[current] = copy(scene);
+  if (now === JSON.stringify(original(current))) delete work[current]; else if (!mine[current]) work[current] = copy(scene);
   persist(); about();
 }
-function restart() { sim.restart(); traces = []; }
+function restart() { sim.restart(); traces = []; take = new Take(scene); }
+// Play a take from its first moment, with everything that was done during it.
+function start(t) { t = Take.copy(t); scene = clean(t.start); sim = new Sim(scene); take = new Take(scene, t.events); take.end = t.end; take.begin(sim); traces = []; sel = new Set([0]); ears = -1; playing = true; buttons(); roster(); panel(); }
+function goodTake(t) { return t && t.start && t.start.group && t.start.each && Array.isArray(t.events) && t.events.length < 100000 && t.events.every(e => Array.isArray(e) && Number.isFinite(e[0]) && (e[1] !== 's' || (e[2] && typeof e[2] === 'object'))) ? { start: t.start, events: t.events, end: Math.min(1e7, +t.end || 0) } : null; }
 function open(id) {
-  if (!original(id)) return; current = id; scene = clean(work[id] || original(id)); last = JSON.stringify(scene); undo = []; $('undo').disabled = true;
-  sel = new Set([0]); ears = -1; sim = new Sim(scene); traces = []; persist(); about(); roster(); panel();
+  if (!original(id)) return; current = id; undo = []; $('undo').disabled = true; const v = goodTake(mine[id]?.take);
+  scene = clean(work[id] || original(id)); last = JSON.stringify(scene);
+  if (v) start(v); else { sel = new Set([0]); ears = -1; sim = new Sim(scene); take = new Take(scene); traces = []; roster(); panel(); }
+  persist(); about();
 }
 function about() {
-  const p = PRESETS.find(x => x.id === current), edited = !!work[current];
-  $('about').replaceChildren((p ? p.note : 'One of your saved scenes.') + (edited ? ' You have changed this scene. ' : ''));
-  if (edited) $('about').append(el('button', { className: 'link', textContent: 'Reset it', onclick() { undo.push(JSON.stringify(scene)); scene = original(current); delete work[current]; last = JSON.stringify(scene); $('undo').disabled = false; persist(); sim.set(scene); restart(); changed(); about(); panel(); } }));
+  const p = PRESETS.find(x => x.id === current), edited = !!work[current] || (!!mine[current] && last !== JSON.stringify(original(current)));
+  $('about').replaceChildren((p ? p.note : 'One of your favourites.') + (edited ? ' You have changed this scene. ' : ''));
+  if (edited) $('about').append(el('button', { className: 'link', textContent: 'Reset it', onclick() { if (mine[current]) return open(current); undo.push(JSON.stringify(scene)); scene = original(current); delete work[current]; last = JSON.stringify(scene); $('undo').disabled = false; persist(); sim.set(scene); restart(); changed(); about(); panel(); } }));
   scenes();
 }
 function scenes() {
   const s = $('scene'), grp = (label, list) => { const g = el('optgroup', { label }); list.forEach(([id, name]) => g.append(el('option', { value: id, textContent: name }))); return g; };
   s.replaceChildren(grp('Starting points', PRESETS.map(p => [p.id, p.name])));
-  const m = Object.entries(mine).map(([id, x]) => [id, x.name]); if (m.length) s.append(grp('My scenes', m));
+  const m = Object.entries(mine).map(([id, x]) => [id, x.name]); if (m.length) s.append(grp('Favourites', m));
   s.value = current;
 }
 
@@ -63,6 +67,7 @@ function scenes() {
 const dark = () => getComputedStyle(document.documentElement).colorScheme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
 const color = i => `hsl(${(205 + i * 137.5) % 360} ${dark() ? 58 : 62}% ${dark() ? 66 - (i % 3) * 5 : 36 + (i % 3) * 5}%)`;
 const named = m => { const n = Math.round(m), c = Math.round((m - n) * 100); return NOTE[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1) + (c ? (c > 0 ? ' +' : ' −') + Math.abs(c) : ''); };
+const clock = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0');
 const hz = v => v >= 1000 ? v.toFixed(0) : v.toFixed(1);
 const fmt = (v, d) => String(+(+v).toFixed(d.step >= 1 ? 0 : 2));
 
@@ -167,24 +172,38 @@ function panel() {
   feedback(); P.parentNode.scrollTop = top; if (focus && $(focus) && document.activeElement !== $(focus)) $(focus).focus({ preventScroll: true });
 }
 
-// ---- saved scenes
-function savedPanel(P) {
-  const name = el('input', { id: 'name', type: 'text', maxLength: 60, placeholder: 'Name' }), msg = el('p', { role: 'status' }); name.style.width = '100%';
-  const list = el('div'), box = el('textarea', { id: 'code', rows: 5, spellcheck: false }); box.style.width = '100%'; box.value = JSON.stringify(scene);
-  const draw = () => list.replaceChildren(...Object.entries(mine).map(([id, m]) => {
-    const del = el('button', { type: 'button', textContent: 'Delete', onclick() { if (del.textContent === 'Delete') { del.textContent = 'Sure?'; setTimeout(() => { del.textContent = 'Delete'; }, 3000); return; }
-      delete mine[id]; delete work[id]; persist(); db?.doc('scenes/' + id).delete().catch(() => { msg.textContent = 'It could not be deleted from your account. Try again when you are online.'; }); if (current === id) open('neighbours'); scenes(); draw(); } });
-    return el('div', { className: 'saved' }, el('span', { textContent: m.name }), el('button', { type: 'button', textContent: 'Open', onclick: () => open(id) }), del); }));
-  P.append(el('div', { className: 'pad' }, el('h2', { textContent: 'Save this scene' }), el('p', { textContent: 'Keeps every setting under a new name. Your changes to the starting points are also remembered in this browser.' }), name,
-    el('div', { className: 'btns' }, el('button', { type: 'button', className: 'main', textContent: 'Save', async onclick() {
-      const n = name.value.trim() || 'Scene ' + (Object.keys(mine).length + 1), id = 'm' + Date.now().toString(36); mine[id] = { name: n, scene: copy(scene), local: true }; const s = mine[id];
-      persist(); open(id); tab = 'saved'; panel(); const say = $('savemsg');
-      try { if (!db) throw 0; await db.doc('scenes/' + id).set({ name: s.name, json: JSON.stringify(s.scene) }); delete s.local; persist(); say.textContent = `Saved “${n}”.`; } catch { say.textContent = `Saved “${n}” in this browser only.`; } } })), Object.assign(msg, { id: 'savemsg' }), list),
-  el('div', { className: 'pad' }, el('h2', { textContent: 'Copy or paste settings' }), el('p', { textContent: 'The whole scene as text, to keep or send to someone.' }), box, el('div', { className: 'btns' },
-    el('button', { type: 'button', textContent: 'Copy', async onclick() { try { await navigator.clipboard.writeText(box.value); this.textContent = 'Copied'; } catch { box.select(); this.textContent = 'Press Ctrl or ⌘ C'; } } }),
-    el('button', { type: 'button', textContent: 'Use this text', onclick() { try { const s = JSON.parse(box.value); if (!s || !s.group || !s.each) throw 0; scene = clean(s); changed(); restart(); commit(); this.textContent = 'Loaded'; } catch { this.textContent = 'That is not a scene'; } } }))));
-  draw();
+// ---- favourites: a scene plus the take that led to it
+const MAXTAKE = 400000;
+function snapshot(name) { const t = Take.copy(take.save(sim)), item = { name, when: new Date().toISOString(), scene: copy(scene), take: t }; if (JSON.stringify(t).length > MAXTAKE) delete item.take; return item; }
+async function keepIt() {
+  const from = PRESETS.find(x => x.id === current)?.name || mine[current]?.name || 'Favourite', names = new Set(Object.values(mine).map(m => m.name)); let n = 1; const base = from.replace(/ \d+$/, ''); while (names.has(base + ' ' + n)) n++;
+  const id = 'm' + Date.now().toString(36), item = snapshot(base + ' ' + n); mine[id] = item; tab = 'saved'; scenes(); roster(); panel();
+  const where = await FavouriteStore.save(id, item), m = $('savemsg');
+  if (m) m.textContent = `Saved as “${item.name}”` + (where === 'nowhere' ? ', but only until you close this page.' : where === 'browser' ? ' in this browser.' : '.') + (item.take ? '' : ' It was too long to replay exactly, so only the settings were kept.');
 }
+$('save').onclick = keepIt;
+function savedPanel(P) {
+  const list = el('div', { id: 'favs' }), box = el('textarea', { id: 'code', rows: 5, spellcheck: false }); box.style.width = '100%'; box.value = JSON.stringify(snapshot('Shared scene'));
+  const entries = Object.entries(mine).sort((a, b) => String(b[1].when).localeCompare(String(a[1].when)));
+  for (const [id, m] of entries) {
+    const name = el('input', { type: 'text', id: 'fav-' + id, value: m.name, maxLength: 60 }); name.setAttribute('aria-label', 'Name');
+    name.onchange = () => { m.name = name.value.trim() || m.name; name.value = m.name; FavouriteStore.save(id, m); scenes(); };
+    const del = el('button', { type: 'button', textContent: 'Delete', async onclick() { if (del.textContent !== 'Sure?') { del.textContent = 'Sure?'; setTimeout(() => { del.textContent = 'Delete'; }, 3000); return; }
+      try { await FavouriteStore.remove(id); delete mine[id]; if (current === id) open('neighbours'); scenes(); panel(); } catch { $('savemsg').textContent = 'It could not be deleted. Try again when you are online.'; } } });
+    const d = new Date(m.when), info = [isNaN(d) ? '' : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }), m.take ? clock(m.take.end * DT) + ' recorded' : 'settings only'].filter(Boolean).join(', ');
+    list.append(el('div', { className: 'saved' }, name, el('button', { type: 'button', textContent: 'Play', onclick() { open(id); playing = true; buttons(); } }), del), el('small', { className: 'unit', textContent: info }));
+  }
+  if (!entries.length) list.append(el('p', { textContent: 'Nothing saved yet. When you hear something you love, press Save. It keeps what you just heard from its first second, including every change you made along the way.' }));
+  P.append(el('div', { className: 'pad' }, el('h2', { textContent: 'Favourites' }), el('p', { id: 'savemsg', role: 'status', textContent: entries.length ? 'Play one to hear the same performance again. After the recorded part it carries on by itself.' : '' }), list),
+  el('div', { className: 'pad' }, el('h2', { textContent: 'Copy or paste a performance' }), el('p', { textContent: 'What is playing now, as text, to keep or send to someone.' }), box, el('div', { className: 'btns' },
+    el('button', { type: 'button', textContent: 'Copy', async onclick() { try { await navigator.clipboard.writeText(box.value); this.textContent = 'Copied'; } catch { box.select(); this.textContent = 'Press Ctrl or ⌘ C'; } } }),
+    el('button', { type: 'button', textContent: 'Use this text', onclick() { try { const j = JSON.parse(box.value), it = j.scene ? j : { scene: j }; if (!it.scene.group || !it.scene.each) throw 0; const v = goodTake(it.take); if (v) { start(v); this.textContent = 'Playing'; } else { scene = clean(it.scene); sim.set(scene); restart(); roster(); this.textContent = 'Loaded'; } commit(); } catch { this.textContent = 'That is not a performance'; } } }))));
+}
+for (const [id, m] of Object.entries(keep.mine || {})) if (m && m.scene) FavouriteStore.save(id, { name: m.name, scene: m.scene }); // from the first version
+FavouriteStore.load(items => {
+  mine = {}; for (const [id, m] of Object.entries(items)) if (m && m.scene) mine[id] = { ...m, name: String(m.name || 'Favourite').slice(0, 60) };
+  scenes(); if (tab === 'saved' && !$('favs')?.contains(document.activeElement)) panel();
+});
 
 // ---- roster
 const rows = [];
@@ -196,10 +215,13 @@ function roster() {
   live();
 }
 function live() {
-  rows.forEach((r, i) => { const p = sim.p[i]; if (!p) return; r.c[0].textContent = named(p.pitch); r.c[1].textContent = hz(toHz(p.pitch, scene.group.a4)); const q = listens(sim.cfg[i]) ? p.hears.map(j => j + 1).join(', ') : ''; r.c[3].textContent = q || '–'; });
-  const s = sim.stats(), m = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0');
+  rows.forEach((r, i) => { const p = sim.p[i]; if (!p) return; r.c[0].textContent = named(p.pitch); r.c[1].textContent = hz(toHz(p.pitch, scene.group.a4)); const q = listens(sim.cfg[i]) ? p.hears.map(j => j + 1).join(', ') : ''; r.c[3].textContent = q || '–';
+    if (sim.cfg[i].rule === 'triad') { const t = sim.chordOf(i); r.c[2].textContent = t ? 'In ' + NOTE[((Math.round(t.root) % 12) + 12) % 12] + ' ' + t.type : 'Looking for a triad'; } });
+  const tri = sim.cfg.flatMap((c, i) => c.rule === 'triad' ? [i] : []);
+  const s = sim.stats(), m = clock;
   const notes = s.notes === 1 ? 'one note' : s.notes + ' different notes';
-  $('status').textContent = m(sim.t) + (s.settledAt !== null ? `  Settled on ${notes} after ${s.settledAt.toFixed(0)} s` : `  Moving. ${notes[0].toUpperCase() + notes.slice(1)} across ${s.width.toFixed(1)} semitones`);
+  $('status').textContent = m(sim.t) + (take.replaying ? ' of ' + m(take.end * DT) + ', replaying.' : '') + (s.settledAt !== null ? `  Settled on ${notes} after ${s.settledAt.toFixed(0)} s` : `  Moving. ${notes[0].toUpperCase() + notes.slice(1)} across ${s.width.toFixed(1)} semitones`)
+    + (tri.length ? `. ${tri.filter(i => sim.chordOf(i)).length} of ${tri.length} hear a complete triad` : '');
 }
 function choose(i, add) { if (add && tab === 'own') sel.has(i) && sel.size > 1 ? sel.delete(i) : sel.add(i); else sel = new Set([i]); tab = 'own'; if (ears >= 0) ears = i; roster(); panel(); }
 
@@ -240,14 +262,14 @@ function drawTrace() {
 function draw() { drawRoom(); drawTrace(); }
 
 // ---- clock: a worker keeps time so sound carries on in a background tab
-let met = 0, asked = 0, hinted = null;
+let stale = false, met = 0, asked = 0, hinted = null;
 function hint(on) { if (hinted === on) return; hinted = on; $('hint').textContent = on ? (navigator.maxTouchPoints ? 'Bar moving but nothing to hear? Turn the phone volume up, check silent mode, and check it isn’t sending sound to a Bluetooth device.' : '') : 'Sound is being blocked here. Tap “Try sound again”. If that fails, open this page in Safari or Chrome.'; $('hint').hidden = !$('hint').textContent; buttons(); }
 let lastTick = performance.now(), owed = 0, slow = 0;
 function tick() {
   const now = performance.now(), el = Math.min(1.5, (now - lastTick) / 1000); lastTick = now;
-  if (playing) { owed += el * +$('speed').value; let k = 0; while (owed >= DT && k++ < 1600) { sim.step(); owed -= DT; if (sim.tick % 5 === 0) traces.push({ t: sim.t, p: sim.p.map(p => p.pitch) }); } if (owed > 1) owed = 0; if (traces.length > 3000) traces.splice(0, 1500); }
+  if (playing) { owed += el * +$('speed').value; let k = 0; while (owed >= DT && k++ < 1600) { const s = take.due(sim, scene); if (s) { scene = s; stale = true; } sim.step(); owed -= DT; if (sim.tick % 5 === 0) traces.push({ t: sim.t, p: sim.p.map(p => p.pitch) }); } if (owed > 1) owed = 0; if (traces.length > 3000) traces.splice(0, 1500); }
   if (sound) sound.update(sim, soundOn && playing, (+$('vol').value) ** 2 * 1.3, ears >= 0 ? new Set([ears, ...sim.p[ears].hears]) : null);
-  if (now - slow > 200) { slow = now; live(); }
+  if (now - slow > 200) { slow = now; if (stale) { stale = false; roster(); if (tab !== 'saved') panel(); } live(); }
   if (soundOn && now - met > 60) { met = now; const on = sound.ctx.state === 'running'; $('level').style.width = (on ? Math.min(100, Math.sqrt(sound.loudness()) * 160) : 0) + '%'; if (now - asked > 1200) hint(on); }
 }
 try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),20)'], { type: 'text/javascript' }))); let ok = false; w.onmessage = () => { ok = true; tick(); }; setTimeout(() => { if (!ok) setInterval(tick, 20); }, 1500); } catch { setInterval(tick, 20); }
@@ -264,16 +286,19 @@ function toggleSound() {
 addEventListener('pointerup', e => { if (soundOn && sound.ctx.state !== 'running' && e.target !== $('sound')) sound.wake()?.catch(() => {}); }, true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && soundOn && sound.ctx.state !== 'running') sound.wake()?.catch(() => {}); });
 $('sound').onclick = toggleSound; $('play').onclick = () => { playing = !playing; buttons(); };
-$('again').onclick = restart; $('mixp').onclick = () => sim.scatterPitch(); $('mixr').onclick = () => sim.scatterPlace();
-$('undo').onclick = () => { if (!undo.length) return; scene = JSON.parse(undo.pop()); last = JSON.stringify(scene); $('undo').disabled = !undo.length; if (last === JSON.stringify(original(current))) delete work[current]; else work[current] = copy(scene); persist(); changed(); about(); panel(); };
+$('again').onclick = restart; 
+$('replay').onclick = () => start({ start: take.start, events: take.events, end: Math.max(take.end, sim.tick) });
+$('fresh').onclick = () => { scene.group.seed = 1 + Math.floor(Math.random() * 99999); changed({ restart: 1 }); commit(); panel(); };
+$('mixp').onclick = () => { take.takeOver(sim); sim.scatterPitch(); take.add(sim, 'p'); }; $('mixr').onclick = () => { take.takeOver(sim); sim.scatterPlace(); take.add(sim, 'r'); };
+$('undo').onclick = () => { if (!undo.length) return; scene = JSON.parse(undo.pop()); last = JSON.stringify(scene); $('undo').disabled = !undo.length; if (last === JSON.stringify(original(current))) delete work[current]; else if (!mine[current]) work[current] = copy(scene); persist(); changed(); about(); panel(); };
 $('scene').onchange = e => open(e.target.value);
 document.querySelectorAll('[role=tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; roster(); panel(); }; });
 addEventListener('keydown', e => { if (e.code === 'Space' && !/^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(e.target.tagName)) { e.preventDefault(); $('play').click(); } });
 { const c = $('room'); let held = null, moved = false, sx = 0, sy = 0;
   const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r.width]; };
-  c.onpointerdown = e => { const [x, y, w] = at(e); let b = 26 / w; held = null; for (const p of sim.p) { const d = Math.hypot(p.x - x, p.y - y); if (d < b) { b = d; held = p; } } if (held) { held.held = true; c.setPointerCapture(e.pointerId); moved = false; sx = e.clientX; sy = e.clientY; } else if (tab === 'own') { tab = 'group'; roster(); panel(); } };
-  c.onpointermove = e => { if (!held) return; if (Math.hypot(e.clientX - sx, e.clientY - sy) > 4) moved = true; if (moved) { const [x, y] = at(e); held.x = Math.min(.97, Math.max(.03, x)); held.y = Math.min(.97, Math.max(.03, y)); } };
-  c.onpointerup = c.onpointercancel = e => { if (!held) return; held.held = false; const i = sim.p.indexOf(held); held = null; if (!moved && i >= 0 && e.type === 'pointerup') choose(i, e.shiftKey); }; }
+  c.onpointerdown = e => { const [x, y, w] = at(e); let b = 26 / w; held = null; for (const p of sim.p) { const d = Math.hypot(p.x - x, p.y - y); if (d < b) { b = d; held = p; } } if (held) { c.setPointerCapture(e.pointerId); moved = false; sx = e.clientX; sy = e.clientY; } else if (tab === 'own') { tab = 'group'; roster(); panel(); } };
+  c.onpointermove = e => { if (!held) return; if (Math.hypot(e.clientX - sx, e.clientY - sy) > 4 && !moved) { moved = true; take.takeOver(sim); held.held = true; take.add(sim, 'h', sim.p.indexOf(held)); } if (moved && sim.p.includes(held)) { const [x, y] = at(e), r = v => Math.round(Math.min(.97, Math.max(.03, v)) * 1e4) / 1e4; held.x = r(x); held.y = r(y); take.add(sim, 'm', sim.p.indexOf(held), held.x, held.y); } };
+  c.onpointerup = c.onpointercancel = e => { if (!held) return; const i = sim.p.indexOf(held); if (held.held && i >= 0) { held.held = false; take.add(sim, 'l', i); } held = null; if (!moved && i >= 0 && e.type === 'pointerup') choose(i, e.shiftKey); }; }
 for (let i = 0; i < 300; i++) { sim.step(); if (sim.tick % 5 === 0) traces.push({ t: sim.t, p: sim.p.map(p => p.pitch) }); } // open mid-performance
 buttons(); about(); roster(); panel();
 }

@@ -13,15 +13,17 @@
   // Consonant intervals in semitones, from whole-number ratios (6:5, 5:4, 4:3, 3:2, 8:5, 5:3).
   const CONSONANT = [0, 3.156, 3.863, 4.98, 7.02, 8.137, 8.844];
 
+  const TRIADS = { major: [0, 4, 7], minor: [0, 3, 7], diminished: [0, 3, 6], augmented: [0, 4, 8] };
+
   const GROUP = {
-    n: 8, seed: 1, assign: 'space', prefer: 'near', blend: 0.5, pattern: 'right', reassign: 0.2,
+    n: 8, seed: 1, assign: 'space', prefer: 'near', blend: 0.5, pattern: 'right', reassign: 0.2, shuffle: 'own',
     layout: 'circle', walls: 'bounce', start: 'random',
     pitchMode: 'continuous', scale: 'major', keyNote: 0,
     micro: false, microText: '1/1, 9/8, 5/4, 3/2, 7/4', microUnit: 'ratio', microBase: 220, microRepeat: 'octave', microPeriod: 1200, timing: 'free',
     a4: 440, average: 'musical'
   };
   const EACH = {
-    k: 2, startHz: 220, custom: '', reach: 1.5, rule: 'center', lockHz: 110, interval: 7, gap: 48, delay: 0, tolerance: 0, wobble: 0,
+    k: 2, startHz: 220, custom: '', reach: 1.5, rule: 'center', triads: 'basic', noTriad: 'hold', lockHz: 110, interval: 7, gap: 48, delay: 0, tolerance: 0, wobble: 0,
     lo: 110, hi: 880, edge: 'stop', pitchSpeed: 2, stepRate: 1, maxStep: 1,
     motion: 'random', motionSpeed: 0.08, turn: 1.5, wave: 'sine', level: 0.8
   };
@@ -71,7 +73,8 @@
 
     // Swap settings while running. Performers keep their place and pitch.
     set(scene) {
-      this.scene = scene; const g = scene.group;
+      const was = this.scene?.group.assign; this.scene = scene; const g = scene.group;
+      if (this.p && g.assign === 'shuffle' && was !== 'shuffle') this.p.forEach(p => { p.left = null; });
       this.cfg = Array.from({ length: g.n }, (_, i) => {
         const c = { ...scene.each, ...(scene.own[i] || {}) };
         let a = toMidi(c.lo, g.a4), b = toMidi(c.hi, g.a4); if (a > b) [a, b] = [b, a];
@@ -88,7 +91,7 @@
 
     restart() {
       this.rand = rng(this.scene.group.seed); this.t = 0; this.tick = 0; this.settledAt = null; this.still = null;
-      this.hist = []; this.p = []; this.wire = null; this.sinceWire = Infinity;
+      this.hist = []; this.now = null; this.p = []; this.wire = null; this.sinceWire = Infinity;
       for (let i = 0; i < this.scene.group.n; i++) this.p.push(this.birth(i));
       this.assign();
     }
@@ -105,7 +108,7 @@
       const frac = g.start === 'spread' ? (n > 1 ? i / (n - 1) : 0.5) : g.start === 'same' ? 0.5 : u;
       const [x, y] = this.place(i, a, r);
       return { x, y, dir: r() * 6.2832, pitch: this.fit(g.start === 'manual' ? toMidi(c.startHz, g.a4) : c.min + frac * (c.max - c.min), c), hears: [], phase: r(),
-        acc: 0, wander: null, retreat: null, jumps: 0, steps: 0, sign: r() < 0.5 ? -1 : 1 };
+        acc: 0, left: null, wander: null, retreat: null, jumps: 0, steps: 0, sign: r() < 0.5 ? -1 : 1 };
     }
     place(i, a, r) {
       const { layout, n } = this.scene.group;
@@ -126,6 +129,7 @@
 
     // Who hears whom.
     assign() {
+      if (this.scene.group.assign === 'shuffle') return this.reshuffle(0);
       const g = this.scene.group, n = g.n, P = this.p, mod = i => ((i % n) + n) % n;
       if (g.assign === 'static') {
         if (!this.wire) {
@@ -161,6 +165,35 @@
       P.forEach((p, i) => { p.hears = next[i]; });
     }
 
+    // Random headphones: each performer hears k random others for a while, then gets new ones.
+    reshuffle(dt) {
+      const g = this.scene.group, n = g.n, r = this.rand;
+      this.p.forEach((p, i) => {
+        const c = this.cfg[i], first = p.left === null || p.shuffled !== c.k || p.hears.some(j => j >= n);
+        if (!first) { p.left = Math.min(p.left - dt, g.reassign * 1.2); if (p.left > 1e-9) return; }
+        const all = []; for (let j = 0; j < n; j++) if (j !== i && (c.reach >= 1.5 || Math.hypot(...this.gapXY(p, this.p[j])) <= c.reach)) all.push(j);
+        const out = []; while (out.length < c.k && all.length) out.push(all.splice(Math.floor(r() * all.length), 1)[0]);
+        p.hears = out; p.shuffled = c.k;
+        p.left = g.shuffle === 'together' ? (first ? g.reassign - this.t % g.reassign : g.reassign) : g.reassign * (first ? 0.2 + r() : 0.8 + 0.4 * r());
+      });
+    }
+
+    // Triads that contain every one of these pitches, in any octave: [{ root, type, missing: [notes not yet sung] }]
+    triadsWith(heard, all) {
+      const out = [], turn = x => x - 12 * Math.round(x / 12);
+      for (const type of all ? ['major', 'minor', 'diminished', 'augmented'] : ['major', 'minor']) for (const from of TRIADS[type]) {
+        const root = heard[0] - from, got = new Set(); let slip = 0, ok = true;
+        for (const h of heard) { const k = TRIADS[type].findIndex(m => Math.abs(turn(h - root - m)) < 0.5); if (k < 0) { ok = false; break; } got.add(k); slip += turn(h - root - TRIADS[type][k]); }
+        if (ok) { const at = root + slip / heard.length; out.push({ root: at, type, missing: TRIADS[type].filter((_, k) => !got.has(k)).map(m => at + m) }); }
+      }
+      return out;
+    }
+    // The triad this performer is part of right now, counting only themselves and the people they hear.
+    chordOf(i) {
+      const p = this.p[i]; if (!p.hears.length) return null;
+      return this.triadsWith([...p.hears.map(j => this.p[j].pitch), p.pitch], this.cfg[i].triads === 'all').find(x => !x.missing.length) || null;
+    }
+
     heardPitch(j, delay) {
       if (delay <= 0 || !this.hist.length) return this.now[j];
       const h = this.hist[Math.max(0, this.hist.length - Math.round(delay / DT))] || this.now;
@@ -185,6 +218,22 @@
       if (!p.hears.length) return null;
       const heard = p.hears.map(j => this.heardPitch(j, c.delay));
       if (c.rule === 'follow') return heard[0];
+      if (c.rule === 'triad') {
+        const disc = this.scene.group.pitchMode === 'discrete', all = c.triads === 'all'; let best = null;
+        const near = m => { // closest octave of a note that this performer can sing
+          for (let q = m + 12 * Math.ceil((c.min - m - 0.01) / 12); q <= c.max + 0.01; q += 12) {
+            let x = clamp(q, c.min, c.max); if (disc) { x = this.nearest(x, c.notes); if (Math.abs(x - q) > 0.4) continue; }
+            if (best === null || Math.abs(x - me) < Math.abs(best - me) - 1e-9) best = x;
+          }
+        };
+        const fits = this.triadsWith(heard, all);
+        for (const f of fits) (f.missing.length ? f.missing : TRIADS[f.type].map(m => f.root + m)).forEach(near);
+        if (best !== null || c.noTriad === 'hold') return best;
+        if (c.noTriad === 'one') { this.triadsWith([heard[0]], all).forEach(f => f.missing.forEach(near)); return best; }
+        if (disc) return c.notes[Math.floor(r() * c.notes.length)]; // 'search'
+        if (p.wander === null || Math.abs(p.wander - me) < 0.05) p.wander = c.min + r() * (c.max - c.min);
+        return p.wander;
+      }
       const mid = this.middle(heard);
       if (c.rule === 'center') return mid;
       if (c.rule === 'interval') return mid + c.interval;
@@ -224,7 +273,8 @@
     step() {
       const g = this.scene.group, P = this.p, r = this.rand, disc = g.pitchMode === 'discrete';
       this.sinceWire += DT;
-      if (this.sinceWire >= g.reassign - 1e-9 || g.assign === 'static') { this.assign(); this.sinceWire = 0; }
+      if (g.assign === 'shuffle') this.reshuffle(DT);
+      else if (this.sinceWire >= g.reassign - 1e-9 || g.assign === 'static') { this.assign(); this.sinceWire = 0; }
       const prev = this.now; this.now = P.map(p => p.pitch); // everyone reacts to the same instant
       const next = P.map((p, i) => {
         const c = this.cfg[i];
@@ -317,6 +367,9 @@
       scene: makeScene({ n: 8, assign: 'space', layout: 'random', seed: 5, pitchMode: 'discrete', scale: 'dorian', keyNote: 2, timing: 'free' },
         { k: 3, rule: 'consonant', stepRate: 0.5, maxStep: 2, motionSpeed: 0.12, wave: 'choir', wobble: 0, edge: 'octave' },
         merge(8, satb(8), i => i === 0 || i === 6 ? { rule: 'wander', stepRate: 0.3 } : {})) },
+    { id: 'headphones', name: 'Triad headphones', note: 'A choir where everyone holds one note and hears two random people, who change about every five seconds. Each singer jumps to whatever note completes a major or minor triad.',
+      scene: makeScene({ n: 8, assign: 'shuffle', reassign: 5, shuffle: 'own', layout: 'circle', seed: 12, pitchMode: 'discrete', scale: 'chromatic', timing: 'free' },
+        { k: 2, rule: 'triad', stepRate: 1, maxStep: 60, motion: 'still', wave: 'choir' }, satb(8)) },
     { id: 'chord', name: 'Held bass chord', note: 'Performers 1 and 2 lock on A2 and E3. The other six improvise around them.',
       scene: makeScene({ n: 8, assign: 'space', layout: 'random', seed: 5, pitchMode: 'discrete', scale: 'minorPentatonic', keyNote: 9, timing: 'free' },
         { k: 3, rule: 'consonant', stepRate: 0.9, maxStep: 2, motionSpeed: 0.12, lo: 220, hi: 880, edge: 'octave' },
@@ -334,6 +387,6 @@
       scene: makeScene({ n: 8, assign: 'static', pattern: 'right', layout: 'circle' }, { k: 1, delay: 2, motion: 'still', pitchSpeed: 6 }) }
   ];
 
-  const api = { Sim, makeScene, PRESETS, SCALES, VOICES, GROUP, EACH, DT, toMidi, toHz, notesBetween, readMicro, satb };
+  const api = { Sim, makeScene, PRESETS, SCALES, VOICES, GROUP, EACH, DT, toMidi, toHz, notesBetween, readMicro, satb, TRIADS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Performers = api;
 })(typeof self !== 'undefined' ? self : this);
