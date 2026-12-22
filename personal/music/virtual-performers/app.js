@@ -157,7 +157,6 @@ function panel() {
     D.ontoggle = () => D.open ? closed.delete(sec) : closed.add(sec);
     const spreadOut = (title, text, key, f) => el('div', { className: 'btns' }, el('button', { type: 'button', textContent: text, title, onclick() { for (let i = 0; i < scene.group.n; i++) (scene.own[i] ||= {})[key] = f(i, scene.group.n); changed(); commit(); panel(); } }));
     if (sec === 'Who hears whom' && tab === 'group' && shuf(scene.group)) inn.append(spreadOut('Set a random interval for each singer, from half to nearly double the shared one', 'Give each singer their own interval', 'swapEvery', () => +(scene.each.swapEvery * (0.5 + Math.random() * 1.4)).toFixed(1)));
-    if (sec === 'Rule' && tab === 'group' && sim.cfg.some(c => c.rule === 'choose')) inn.append(spreadOut('Set a random taste for each singer', 'Give each singer their own taste', 'taste', () => Math.round((Math.random() * 2 - 1) * 20) / 20));
     if (sec === 'Range' && tab === 'group') inn.append(el('div', { className: 'btns' },
       el('button', { type: 'button', textContent: 'Split into four voices', title: 'Give a quarter of the group each of bass, tenor, alto and soprano', onclick() { const s = Performers.satb(scene.group.n); for (const i in s) if ((scene.own[i] || {}).rule !== 'lock') scene.own[i] = { ...(scene.own[i] || {}), ...s[i] }; changed(); commit(); panel(); } })));
     if (sec === 'Pitch' && tab === 'group' && disc(scene.group) && scene.group.micro) {

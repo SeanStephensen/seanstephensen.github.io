@@ -23,20 +23,20 @@
     a4: 440, average: 'musical'
   };
   const EACH = {
-    k: 2, swapEvery: 5, swapOffset: 0, startHz: 220, custom: '', reach: 1.5, rule: 'center', triads: 'basic', noTriad: 'hold', taste: 0, chooseWhen: 'heard', restless: 0.5, leap: 12, doubles: false, lockHz: 110, interval: 7, gap: 48, delay: 0, tolerance: 0, wobble: 0,
+    k: 2, swapEvery: 5, swapOffset: 0, startHz: 220, custom: '', reach: 1.5, rule: 'center', triads: 'basic', noTriad: 'hold', harmony: 'random', chooseWhen: 'heard', restless: 0.5, leap: 12, doubles: false, lockHz: 110, interval: 7, gap: 48, delay: 0, tolerance: 0, wobble: 0,
     lo: 110, hi: 880, edge: 'stop', pitchSpeed: 2, stepRate: 1, maxStep: 1,
     motion: 'random', motionSpeed: 0.08, turn: 1.5, wave: 'sine', level: 0.8
   };
-  // How rough two notes sound together (Plomp and Levelt's curve, summed over five overtones as Sethares does).
-  // About 0 for a unison or octave, highest for clusters. The scale is only meant for comparing notes.
-  const roughness = (m1, m2) => {
-    const a = 440 * 2 ** ((m1 - 69) / 12), b = 440 * 2 ** ((m2 - 69) / 12); let sum = 0;
-    for (let i = 1; i <= 5; i++) for (let j = 1; j <= 5; j++) {
-      const x = a * i, y = b * j, s = 0.24 * Math.abs(x - y) / (0.021 * Math.min(x, y) + 19);
-      sum += 0.8 ** (i + j) * (Math.exp(-3.5 * s) - Math.exp(-5.75 * s));
-    }
-    return sum;
+  // HARMONY SOCKET: how a singer on the "Choose their own note" rule picks among the notes open to them.
+  // A scheme is one function. It gets { notes, heard, me, cfg, sim } (all pitches in semitones: the notes they may
+  // move to, what they hear, their own note) and returns one weight per note, higher meaning more likely.
+  // Returning null means every note is equally likely. To add a scheme: write it here, name it in SCHEMES in
+  // settings.js, and add any setting it needs per singer to EACH and SETTINGS. Nothing else has to change.
+  // Do not draw random numbers inside a scheme: one draw is made afterwards, which keeps old replays exact.
+  const HARMONY = {
+    random: () => null
   };
+
   const makeScene = (group = {}, each = {}, own = {}) =>
     ({ group: { ...GROUP, ...group }, each: { ...EACH, ...each }, own: JSON.parse(JSON.stringify(own)) });
 
@@ -220,17 +220,16 @@
       return list.reduce((a, m) => a + m, 0) / list.length;
     }
 
-    // Free choice. Taste 0 is purely random; below 0 leans to notes that blend with what they hear, above 0 to notes that clash.
+    // Free choice: gather the notes open to this singer, then let their harmony scheme weigh them.
     choose(me, heard, c) {
       const r = this.rand, disc = this.scene.group.pitchMode === 'discrete';
       let can = disc ? c.notes : Array.from({ length: 40 }, () => c.min + r() * (c.max - c.min));
       const keep = f => { const x = can.filter(f); if (x.length) can = x; };
       keep(m => Math.abs(m - me) > 0.01); keep(m => Math.abs(m - me) <= c.leap + 0.01);
       if (!c.doubles) keep(m => heard.every(h => Math.abs((m - h) - 12 * Math.round((m - h) / 12)) > 0.3));
-      if (!c.taste) return can[Math.floor(r() * can.length)];
-      const z = can.map(m => heard.reduce((s, h) => s + roughness(m, h), 0)), lo = Math.min(...z), hi = Math.max(...z);
-      const w = z.map(x => Math.exp(7 * c.taste * (hi > lo ? (x - lo) / (hi - lo) : 0))); let u = r() * w.reduce((a, b) => a + b, 0);
-      for (let i = 0; i < can.length; i++) if ((u -= w[i]) <= 0) return can[i];
+      const w = (HARMONY[c.harmony] || HARMONY.random)({ notes: can, heard, me, cfg: c, sim: this }), pick = r();
+      const sum = w ? w.reduce((a, b) => a + b, 0) : 0; if (!(sum > 0)) return can[Math.floor(pick * can.length)];
+      let u = pick * sum; for (let i = 0; i < can.length; i++) if ((u -= w[i]) < 0) return can[i];
       return can[can.length - 1];
     }
 
@@ -406,11 +405,11 @@
         { k: 2, rule: 'triad', stepRate: 1, maxStep: 60, motion: 'still', wave: 'choir' }, satb(8)) },
     { id: 'free', name: 'Free choir', note: 'Everyone holds one note and hears two random people. The headphones change every five seconds, at a different moment for each singer. When something they hear changes, a singer may pick any note they like.',
       scene: makeScene({ n: 8, assign: 'shuffle', shuffle: 'phase', layout: 'circle', seed: 21, pitchMode: 'discrete', scale: 'chromatic', timing: 'free' },
-        { k: 2, swapEvery: 5, rule: 'choose', taste: 0, restless: 0.4, stepRate: 1, maxStep: 60, motion: 'still', wave: 'choir' }, satb(8)) },
-    { id: 'characters', name: 'Choir of characters', note: 'The free choir with personalities. Some singers like to blend, some like to clash, and each one’s headphones change at their own pace.',
+        { k: 2, swapEvery: 5, rule: 'choose', restless: 0.4, stepRate: 1, maxStep: 60, motion: 'still', wave: 'choir' }, satb(8)) },
+    { id: 'characters', name: 'Choir of characters', note: 'The free choir again, but each singer’s headphones change at their own pace, from every 3.5 to every 9 seconds.',
       scene: makeScene({ n: 8, assign: 'shuffle', shuffle: 'phase', layout: 'circle', seed: 8, pitchMode: 'discrete', scale: 'chromatic', timing: 'free' },
         { k: 2, rule: 'choose', restless: 0.4, stepRate: 1, maxStep: 60, motion: 'still', wave: 'choir' },
-        merge(8, satb(8), i => ({ swapEvery: [7, 5, 4, 9, 6, 3.5, 8, 5.5][i], taste: [-0.9, -0.4, 0.8, -0.7, 0, 0.5, -0.8, 0.9][i] }))) },
+        merge(8, satb(8), i => ({ swapEvery: [7, 5, 4, 9, 6, 3.5, 8, 5.5][i] }))) },
     { id: 'chord', name: 'Held bass chord', note: 'Performers 1 and 2 lock on A2 and E3. The other six improvise around them.',
       scene: makeScene({ n: 8, assign: 'space', layout: 'random', seed: 5, pitchMode: 'discrete', scale: 'minorPentatonic', keyNote: 9, timing: 'free' },
         { k: 3, rule: 'consonant', stepRate: 0.9, maxStep: 2, motionSpeed: 0.12, lo: 220, hi: 880, edge: 'octave' },
@@ -428,6 +427,6 @@
       scene: makeScene({ n: 8, assign: 'static', pattern: 'right', layout: 'circle' }, { k: 1, delay: 2, motion: 'still', pitchSpeed: 6 }) }
   ];
 
-  const api = { Sim, makeScene, PRESETS, SCALES, VOICES, GROUP, EACH, DT, toMidi, toHz, notesBetween, readMicro, satb, TRIADS, roughness };
+  const api = { Sim, makeScene, PRESETS, SCALES, VOICES, GROUP, EACH, DT, toMidi, toHz, notesBetween, readMicro, satb, TRIADS, HARMONY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Performers = api;
 })(typeof self !== 'undefined' ? self : this);
