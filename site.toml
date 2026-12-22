@@ -38,6 +38,26 @@ name = "Lim"
 kind = "Keyboard"
 name_note = "From limma, a small musical interval."
 
+# Mailing list (/subscribe/, linked from every footer). Runs on Kit's free plan.
+# Every page of the site is a topic (owner, 2026-12-22): studio and home are set here,
+# personal pages on their own [[pages]] entry. Each topic is a tag in Kit; topic_tag is
+# that tag's number. While form is empty the page and the footer link don't exist.
+# A topic without a topic_tag is left off the form.
+[mailing]
+form = ""         # the form's number in Kit
+all_tag = ""      # the "All topics" tag; every email goes to its own topic's tag OR this one
+intro = "An email when there's something new. Pick what you want to hear about."
+
+[mailing.studio]
+topic = "Products"
+topic_desc = "Updates on the things I design and build."
+topic_tag = ""
+
+[mailing.home]
+topic = "Personal"
+topic_desc = "Everything else."
+topic_tag = ""
+
 # ---------------------------------------------------------------------------
 # Personal pages (owned by the Personal project, see OWNERS.md). One [[pages]]
 # entry = one page and one nav item, in this order after the studio page.
@@ -48,6 +68,8 @@ name_note = "From limma, a small musical interval."
 #   text    optional paragraphs, blank line between them
 #   heading optional heading above the items, default "Projects"
 #   [[pages.items]]  title, desc, optional url. No text and no items shows "Coming soon."
+#   topic, topic_desc, topic_tag   the page's mailing list topic (every page has one): name
+#           (default: the title), one line, and its tag number in Kit
 # Extra files for a page (images, audio, a game) go in personal/<slug>/ and are
 # published at /<slug>/ as they are.
 
@@ -56,6 +78,8 @@ slug = "music"
 title = "Music"
 theme = "dark"
 intro = ""
+topic_desc = "New releases."
+topic_tag = ""
 
 # One entry per music project, newest first. url is optional.
 # [[pages.items]]
