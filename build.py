@@ -125,6 +125,13 @@ THEMES = {"muted": "personal", "dark": "dark", "studio": "studio"}
 RESERVED = {"studio", "assets", "personal", "docs"}
 
 
+def label(p):
+    """'Lim, the keyboard' when a product has a name and a kind, else its README title."""
+    if p.get("name") and p.get("kind"):
+        return f'{p["name"]}, the {p["kind"].lower()}'
+    return p.get("name", p["title"])
+
+
 def cards(projects):
     out = []
     for p in projects:
@@ -136,13 +143,15 @@ def cards(projects):
             prog = (f'<p class="stage">{escape(ph)} phase{nxt}</p>'
                     f'<div class="bar" role="img" aria-label="{p["pct"]}% complete">'
                     f'<span style="width:{max(p["pct"], 2)}%"></span></div>')
+        kind = f' <span class="kind">{escape(p["kind"])}</span>' if p.get("kind") else ""
+        note = f'\n        <p class="small">{escape(p["name_note"])}</p>' if p.get("name_note") else ""
         out.append(f"""
     <article class="project">
-      <figure class="model" data-model="{escape(p['repo'])}" data-title="{escape(p['title'].lower())}">
+      <figure class="model" data-model="{escape(p['repo'])}" data-title="{escape(label(p))}">
         <canvas role="img"></canvas><figcaption></figcaption>
       </figure>
       <div>
-        <h3><a href="{p['url']}">{escape(p['title'])}</a></h3>
+        <h3><a href="{p['url']}">{escape(p.get('name', p['title']))}</a>{kind}</h3>{note}
         <p>{escape(p['desc'])}</p>
         {prog}
       </div>
@@ -156,7 +165,8 @@ def flat(text):
 
 def home(site, projects):
     st = site["studio"]
-    names = ", ".join(escape(p["title"].lower()) for p in projects)
+    names = ", ".join(escape(f'{p["name"]} ({p["kind"].lower()})' if p.get("name") and p.get("kind") else p["title"].lower())
+                      for p in projects)
     body = f"""<header>
   <h1>{escape(site['name'])}</h1>
   <p class="tagline">{escape(site['tagline'])}</p>
@@ -239,7 +249,8 @@ def main():
     out = Path(args.out) if args.out else here
     site = tomllib.loads((here / "site.toml").read_text())
     check_pages(site)
-    projects = [project(site["github"], p["repo"], args.local) for p in site["projects"]]
+    projects = [{**project(site["github"], p["repo"], args.local), **{k: v for k, v in p.items() if k != "repo"}}
+                for p in site["projects"]]
 
     def write(rel, html):
         f = out / rel

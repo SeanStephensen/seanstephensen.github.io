@@ -12,7 +12,7 @@ function setup(fig) {
   if (!model) { fig.remove(); return null; }
   const canvas = fig.querySelector("canvas"), cap = fig.querySelector("figcaption");
   cap.textContent = model.caption;
-  canvas.setAttribute("aria-label", model.caption + " of the " + fig.dataset.title);
+  canvas.setAttribute("aria-label", model.caption + " of " + fig.dataset.title);
   const verts = model.faces.flatMap(f => f.pts);
   const R = Math.max(...verts.map(([x, y, z]) => Math.hypot(x, y, z))) * 1.04;
   const H = Math.max(...verts.map(([x, y, z]) => Math.hypot(x, y) * SP + Math.abs(z) * CP)) * 1.06;  // tallest at any angle
