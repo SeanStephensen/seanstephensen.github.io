@@ -37,8 +37,6 @@ repo = "keyboard"
 name = "Lim"
 kind = "Keyboard"
 name_note = "From limma, a small musical interval."
-# Until the keyboard README catches up with the concept (a pointing stick on each half):
-desc = "A split, semi-staggered, low-profile keyboard with a pointing stick on each half, a small screen and a knob."
 
 # ---------------------------------------------------------------------------
 # Personal pages (owned by the Personal project, see OWNERS.md). One [[pages]]
