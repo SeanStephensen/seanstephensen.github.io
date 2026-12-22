@@ -22,6 +22,7 @@ Full log: `docs/decisions.md` (search it before asking the owner anything; studi
 - 2026-12-18: Owner bought seanstephensen.ca (primary, custom domain set in Pages settings; the Actions deploy does not need a CNAME file) and seanstephensen.com (301 to .ca at Porkbun). Public email sean@seanstephensen.ca forwards to the owner.
 - 2026-12-21: Split ownership. Design Studio project owns /studio and everything shared (nav, themes, style, build, brand); a separate Personal project owns the home page text, Music and other personal pages. Shared changes go through the studio side via `shared` issues (`OWNERS.md`).
 - 2026-12-18: All rights reserved (owner, by voice). Audit found no third-party fonts, libraries, icons, images or copied snippets; only GitHub Actions used at build time. Keep it that way: any font, library or image added later needs its license checked and its notice kept.
+- 2026-12-22: Mailing list: every page of the site is a topic, and it must stay free (Kit's free plan, up to 10,000 subscribers).
 
 ## Open questions for the owner
 - None right now.
