@@ -240,19 +240,29 @@ function drawTrace() {
 function draw() { drawRoom(); drawTrace(); }
 
 // ---- clock: a worker keeps time so sound carries on in a background tab
+let met = 0, asked = 0, hinted = null;
+function hint(on) { if (hinted === on) return; hinted = on; $('hint').textContent = on ? (navigator.maxTouchPoints ? 'Bar moving but nothing to hear? Turn the phone volume up, check silent mode, and check it isn’t sending sound to a Bluetooth device.' : '') : 'Sound is being blocked here. Tap “Try sound again”. If that fails, open this page in Safari or Chrome.'; $('hint').hidden = !$('hint').textContent; buttons(); }
 let lastTick = performance.now(), owed = 0, slow = 0;
 function tick() {
   const now = performance.now(), el = Math.min(1.5, (now - lastTick) / 1000); lastTick = now;
   if (playing) { owed += el * +$('speed').value; let k = 0; while (owed >= DT && k++ < 1600) { sim.step(); owed -= DT; if (sim.tick % 5 === 0) traces.push({ t: sim.t, p: sim.p.map(p => p.pitch) }); } if (owed > 1) owed = 0; if (traces.length > 3000) traces.splice(0, 1500); }
-  if (sound) sound.update(sim, soundOn && playing, (+$('vol').value) ** 2 * 1.4, ears >= 0 ? new Set([ears, ...sim.p[ears].hears]) : null);
+  if (sound) sound.update(sim, soundOn && playing, (+$('vol').value) ** 2 * 1.3, ears >= 0 ? new Set([ears, ...sim.p[ears].hears]) : null);
   if (now - slow > 200) { slow = now; live(); }
+  if (soundOn && now - met > 60) { met = now; const on = sound.ctx.state === 'running'; $('level').style.width = (on ? Math.min(100, Math.sqrt(sound.loudness()) * 160) : 0) + '%'; if (now - asked > 1200) hint(on); }
 }
 try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),20)'], { type: 'text/javascript' }))); let ok = false; w.onmessage = () => { ok = true; tick(); }; setTimeout(() => { if (!ok) setInterval(tick, 20); }, 1500); } catch { setInterval(tick, 20); }
 (function loop() { draw(); requestAnimationFrame(loop); })();
 
 // ---- buttons
-function buttons() { $('play').textContent = playing ? 'Pause' : 'Play'; $('sound').textContent = soundOn ? 'Sound is on' : 'Turn sound on'; $('sound').setAttribute('aria-pressed', soundOn); }
-function toggleSound() { soundOn = !soundOn; if (soundOn) { try { sound ||= new Sound(); sound.ctx.resume(); if (!playing) playing = true; } catch { soundOn = false; } } buttons(); }
+function buttons() { $('play').textContent = playing ? 'Pause' : 'Play'; $('sound').textContent = soundOn ? (hinted === false ? 'Try sound again' : 'Sound is on') : 'Turn sound on'; $('bar').hidden = !soundOn; if (!soundOn) $('hint').hidden = true; $('sound').setAttribute('aria-pressed', soundOn); }
+function toggleSound() {
+  const retry = soundOn && sound.ctx.state !== 'running'; soundOn = retry || !soundOn; asked = performance.now(); hinted = null;
+  if (soundOn) { try { sound ||= new Sound(); sound.wake()?.catch(() => {}); playing = true; } catch { soundOn = false; $('hint').textContent = 'This browser can’t make sound here. Open the page in Safari or Chrome.'; } } else sound.rest();
+  buttons(); if (!sound) $('hint').hidden = false;
+}
+// Phones stop sound after a call, a lock or an app switch. The next tap brings it back.
+addEventListener('pointerup', e => { if (soundOn && sound.ctx.state !== 'running' && e.target !== $('sound')) sound.wake()?.catch(() => {}); }, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && soundOn && sound.ctx.state !== 'running') sound.wake()?.catch(() => {}); });
 $('sound').onclick = toggleSound; $('play').onclick = () => { playing = !playing; buttons(); };
 $('again').onclick = restart; $('mixp').onclick = () => sim.scatterPitch(); $('mixr').onclick = () => sim.scatterPlace();
 $('undo').onclick = () => { if (!undo.length) return; scene = JSON.parse(undo.pop()); last = JSON.stringify(scene); $('undo').disabled = !undo.length; if (last === JSON.stringify(original(current))) delete work[current]; else work[current] = copy(scene); persist(); changed(); about(); panel(); };
