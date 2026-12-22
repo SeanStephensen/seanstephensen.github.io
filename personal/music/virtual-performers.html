@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Virtual performers · Sean Stephensen</title>
+<meta name="description" content="A generative instrument in the browser: performers who each hear only some of the others and adjust their pitch by a rule.">
+<link rel="icon" href="../assets/sen-stamp-pine.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" content="#1E1F1D">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#1E1F1D;--ink:#F3F0E8;--soft:#A2A19B;--line:#40403D;--field:#2D2E2B;--ac:#B4CCD8;--on:#1E1F1D;--mark:#40403D}
+.back{color:var(--ac);text-underline-offset:.15em}
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0 8px 0 0;font-weight:650}
+h2{font-size:15px;margin:0;font-weight:650}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,input[type=number],input[type=text],textarea{background:var(--bg);border:1px solid var(--line);border-radius:5px;min-height:38px;padding:5px 10px}
+button{cursor:pointer}button:hover{border-color:var(--soft)}
+button.main,button[aria-pressed=true],[role=tab][aria-selected=true]{background:var(--ac);border-color:var(--ac);color:var(--on)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--ac);min-height:32px;margin:0}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--ac);margin:0}
+.vol{display:flex;align-items:center;gap:8px;width:170px}
+.note{padding:10px 16px 0;margin:0;color:var(--soft)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:16px;padding:12px 16px 16px}
+#views{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start;align-content:start}
+figure{margin:0}figcaption{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;color:var(--soft)}figcaption b{color:var(--ink);font-weight:650}
+canvas{display:block;width:100%;background:var(--field);border:1px solid var(--line);border-radius:4px;touch-action:none}
+#room{aspect-ratio:1;cursor:pointer}#trace{height:clamp(300px,62vh,680px);touch-action:auto}
+#status{font-size:17px;margin:10px 0 0}
+#roster{grid-column:1/-1;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#roster th{text-align:left;font-weight:500;color:var(--soft);padding:4px 8px}
+#roster td{padding:0 8px;height:34px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roster tbody tr{cursor:pointer}#roster tr.on td{background:var(--mark)}
+#roster button{border:0;background:none;min-height:32px;padding:0 4px;display:flex;align-items:center;gap:8px}
+.dot{border:1px solid var(--bg);width:13px;height:13px;border-radius:50%;display:inline-block;flex:none}
+aside{border:1px solid var(--line);border-radius:6px;align-self:start}
+@media(min-width:1101px){aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}}
+.tabs{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}.tabs button{flex:1;padding-inline:6px}
+.pad{padding:12px 14px;border-bottom:1px solid var(--line)}.pad:last-child{border:0}.pad p{margin:6px 0;color:var(--soft);font-size:14px}
+details{border-bottom:1px solid var(--line)}details:last-child{border:0}
+summary{cursor:pointer;padding:11px 14px;font-weight:650}.in{padding:0 14px 12px}
+.row{padding:6px 0}.row>label,.row>.lab{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px}
+.row .pair{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px;align-items:center}
+.row select,.row textarea,.row input[type=text]{width:100%}.row small{display:block;color:var(--soft);font-size:13px;margin-top:3px}
+.row.ck label{justify-content:flex-start;align-items:center;gap:9px;margin:4px 0;min-height:32px}
+.row.own{border-left:3px solid var(--ac);margin-left:-11px;padding-left:8px}
+.link{border:0;background:none;color:var(--ac);padding:0;min-height:0;font-size:13px;text-decoration:underline}
+.unit{color:var(--soft)}.btns{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+#chips button{min-width:42px;padding:4px 8px;display:inline-flex;gap:6px;align-items:center;justify-content:center}
+.bad{color:light-dark(#a33a1c,#f09a7c)!important}
+.starts{display:grid;grid-template-columns:46px 104px minmax(0,1fr);gap:6px 10px;align-items:center}.starts label{display:flex;align-items:center;gap:7px}.starts small{margin:0}
+.saved{display:flex;gap:7px;align-items:center;margin-top:7px}.saved span{flex:1;overflow-wrap:anywhere}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr)}#trace{height:auto;aspect-ratio:1}
+#panel{columns:2 300px;column-gap:0}#panel>*{break-inside:avoid}}
+@media(max-width:560px){#views{grid-template-columns:minmax(0,1fr)}#trace{aspect-ratio:4/3}input,select,textarea{font-size:16px!important}#scene{flex:1 1 100%}#roster{font-size:13px}#roster th,#roster td{padding-inline:4px}#roster td{white-space:normal}}
+</style></head><body>
+<header>
+<a class="back" href="./">Music</a>
+<h1>Virtual performers</h1>
+<select id="scene" aria-label="Scene"></select>
+<button id="play" class="main">Play</button>
+<button id="sound" aria-pressed="false">Sound is off</button>
+<button id="again" title="Same start, from time zero">Restart</button>
+<button id="undo" title="Undo the last setting change" disabled>Undo</button>
+<label class="vol">Volume<input id="vol" type="range" min="0" max="1" step="0.01" value="0.6"></label>
+</header>
+<p class="note" id="about"></p>
+<main>
+<div id="views">
+<div><figure><figcaption><b>The room</b><span>Click a dot to edit it, drag to move it</span></figcaption><canvas id="room" role="img" aria-label="Performers as numbered dots, with lines from each one to those who hear it"></canvas></figure>
+<p id="status" role="status"></p>
+<div class="btns"><button id="mixp" title="Give everyone a new random pitch">Scatter pitches</button><button id="mixr" title="Give everyone a new random place">Scatter places</button></div></div>
+<figure><figcaption><b>Pitch over time</b><label>Speed <select id="speed" aria-label="Simulation speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="20">20×</option></select></label></figcaption><canvas id="trace" role="img" aria-label="Pitch of every performer over time"></canvas></figure>
+<table id="roster"><thead><tr><th>Performer</th><th>Note</th><th>Hz</th><th>Rule</th><th>Hears</th></tr></thead><tbody></tbody></table>
+</div>
+<aside aria-label="Settings"><div class="tabs" role="tablist"><button role="tab" data-tab="group">Everyone</button><button role="tab" data-tab="own">Individuals</button><button role="tab" data-tab="saved">My scenes</button></div><div id="panel"></div></aside>
+</main>
+<script src="virtual-performers/engine.js"></script>
+<script src="virtual-performers/settings.js"></script>
+<script src="virtual-performers/sound.js"></script>
+<script src="virtual-performers/app.js"></script>
+</body></html>
