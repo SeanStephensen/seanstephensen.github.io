@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the site from site.toml and each project's repo.
 
-Pages: home, studio/, then one folder per [[pages]] entry in site.toml (music/, ...).
+Pages: home, studio/, then one folder per [[pages]] entry in site.toml (music/, ...),
+and subscribe/ (the mailing list) once site.toml has the list's form number.
 
 Usage:
   python3 build.py               # fetch READMEs and status from GitHub, write next to this file
@@ -84,6 +85,8 @@ def shell(site, title, body, root, page):
     foot = " · ".join(f'<a href="{escape(u)}">{l}</a>' for l, u in links if u)
     if site.get("email"):
         foot += f' · {escape(site["email"])}'
+    if mailing_on(site):
+        foot += f' · <a href="{root}subscribe/">Mailing list</a>'
     pages = [("", site["name"]), ("studio/", site["studio"]["name"])] + [
         (f'{p["slug"]}/', p["title"]) for p in site.get("pages", [])]
     nav = " ".join(f'<a href="{root}{p}"{' aria-current="page"' if p == page else ""}>{escape(n)}</a>'
@@ -122,7 +125,7 @@ def shell(site, title, body, root, page):
 # Themes from the one Sen palette (studio brand/BRAND.md). Personal pages pick muted
 # (light/dark with the system) or dark (always dark); studio is the studio page's own.
 THEMES = {"muted": "personal", "dark": "dark", "studio": "studio"}
-RESERVED = {"studio", "assets", "personal", "docs"}
+RESERVED = {"studio", "assets", "personal", "docs", "subscribe"}
 
 
 def label(p):
@@ -226,6 +229,58 @@ def page(site, pg):
     return shell(site, f"{pg['title']} · {site['name']}", body, "../", f"{pg['slug']}/")
 
 
+def topics(site):
+    """Every page of the site is a mailing list topic: home, studio, then each [[pages]] entry."""
+    ml = site.get("mailing", {})
+    own = [{"topic": pg.get("topic", pg["title"]), "topic_desc": pg.get("topic_desc", ""),
+            "topic_tag": pg.get("topic_tag", "")} for pg in site.get("pages", [])]
+    return [ml.get("studio", {}), *own, ml.get("home", {})]
+
+
+def mailing_on(site):
+    """The list is live once it has a form number and at least one topic has its tag number."""
+    return bool(site.get("mailing", {}).get("form")) and any(t.get("topic_tag") for t in topics(site))
+
+
+def subscribe(site):
+    ml = site["mailing"]
+    boxes = []
+    for t in topics(site):
+        if not t.get("topic_tag"):
+            print(f'warning: topic {t.get("topic", "?")!r} has no topic_tag in site.toml, left off the sign-up form')
+            continue
+        desc = f'<span class="small">{flat(t["topic_desc"])}</span>' if t.get("topic_desc") else ""
+        boxes.append(f"""
+      <label class="topic"><input type="checkbox" name="tags[]" value="{escape(str(t["topic_tag"]))}">
+        <span>{escape(t["topic"])}{desc}</span></label>""")
+    if ml.get("all_tag"):
+        boxes.append(f"""
+      <label class="topic all"><input type="checkbox" name="tags[]" value="{escape(str(ml["all_tag"]))}">
+        <span>All topics<span class="small">Everything above, plus any topic added later.</span></span></label>""")
+    name, mail = escape(site["name"]), escape(site["email"])
+    body = f"""<header>
+  <h1>Mailing list</h1>
+  <p class="tagline">{flat(ml["intro"])}</p>
+</header>
+<main>
+  <form class="signup" action="https://app.kit.com/forms/{escape(str(ml["form"]))}/subscriptions" method="post">
+    <fieldset>
+      <legend>What do you want to hear about?</legend>{"".join(boxes)}
+    </fieldset>
+    <label for="email">Email address</label>
+    <input id="email" type="email" name="email_address" autocomplete="email" required>
+    <button type="submit">Sign up</button>
+    <p class="small">By signing up you agree to get emails from {name} on the topics you ticked.
+    You'll get one email first to confirm. Every email has a button to change your topics and a link to
+    unsubscribe. Questions: <a href="mailto:{mail}">{mail}</a>.</p>
+    <p class="small">The list runs on <a href="https://kit.com/">Kit</a>, which stores your email address and
+    counts opens and clicks. It is only used for this list.</p>
+  </form>
+</main>
+<script src="../assets/signup.js"></script>"""
+    return shell(site, f"Mailing list · {site['name']}", body, "../", "subscribe/")
+
+
 def check_pages(site):
     seen = set()
     for pg in site.get("pages", []):
@@ -266,6 +321,8 @@ def main():
             shutil.copytree(extra, out / pg["slug"], dirs_exist_ok=True,
                             ignore=shutil.ignore_patterns("index.html"))
         write(f"{pg['slug']}/index.html", page(site, pg))
+    if mailing_on(site):
+        write("subscribe/index.html", subscribe(site))
     if out != here:
         shutil.copy(here / "style.css", out)
         shutil.copytree(here / "assets", out / "assets", dirs_exist_ok=True)
