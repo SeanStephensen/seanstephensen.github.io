@@ -84,7 +84,7 @@ def shell(site, title, body, root, page):
     foot = " · ".join(f'<a href="{escape(u)}">{l}</a>' for l, u in links if u)
     if site.get("email"):
         foot += f' · {escape(site["email"])}'
-    pages = [("", site["name"]), ("studio/", site["studio"]["name"])] + [
+    pages = [("", site["name"]), ("studio/", site["studio"]["title"])] + [
         (f'{p["slug"]}/', p["title"]) for p in site.get("pages", [])]
     nav = " ".join(f'<a href="{root}{p}"{' aria-current="page"' if p == page else ""}>{escape(n)}</a>'
                    for p, n in pages)
@@ -174,7 +174,7 @@ def home(site, projects):
 <main>
   <p>{flat(site['about'])}</p>
   <section>
-    <h2>{escape(st['name'])}</h2>
+    <h2>{escape(st['title'])}</h2>
     <p>{len(projects)} projects in progress: {names}. <a href="studio/">See the studio</a>.</p>
   </section>
 </main>"""
@@ -187,7 +187,7 @@ def studio(site, projects):
   <h1><picture>
     <source srcset="../assets/sen-logo-paper.svg" media="(prefers-color-scheme: dark)">
     <img class="logo" src="../assets/sen-logo-ink.svg" alt="{escape(st['name'])}">
-  </picture></h1>
+  </picture> <span class="logo-rest">{escape(st['heading'][len(st['name']):].strip())}</span></h1>
   <p class="tagline">{flat(st['intro'])}</p>
 </header>
 <main>
@@ -196,7 +196,7 @@ def studio(site, projects):
   </section>
 </main>
 <script type="module" src="../assets/turntable.js"></script>"""
-    return shell(site, f"{st['name']} · {site['name']}", body, "../", "studio/")
+    return shell(site, f"{st['title']} · {site['name']}", body, "../", "studio/")
 
 
 def page(site, pg):

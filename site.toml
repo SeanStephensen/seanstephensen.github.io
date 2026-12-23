@@ -12,7 +12,9 @@ email = "sean@seanstephensen.ca"
 copyright = "© 2026 Sean Stephensen. All rights reserved."
 
 [studio]
-name = "Sen"      # studio name picked 2026-12-18; full branding in studio#12
+name = "Sen"                    # studio name: drawn by the logo
+title = "Product Design"        # nav label, browser tab and home page section
+heading = "Sen Design Studio"   # page header: the Sen logo, then the rest in text
 intro = """
 My product design studio. Each project moves through the same four phases:
 concept, design, prototype and final build, with a review before each step. CAD,
