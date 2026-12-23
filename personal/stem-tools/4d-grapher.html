@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>4D grapher · Sean Stephensen</title>
+<link rel="icon" href="../assets/sen-stamp-pine.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="description" content="Graph any equation in x, y and z, including imaginary numbers. Pick three of the four axes to see in 3D and move through the fourth with a slider.">
+<meta name="theme-color" content="#051230">
+<style>
+:root{color-scheme:dark;--bg:#051230;--panel:#0d1c40;--line:#2a3a61;--ink:#eef1f3;--dim:#b6bfc1;--acc:#97acc8;--mark:#eeb480}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:1200px;margin:auto;padding:16px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto 1fr;gap:12px 28px}
+h1{font-size:22px;line-height:1.25;margin:0}
+h2{font-size:16px;margin:0 0 6px}
+p{margin:0;max-width:68ch}
+header,#more{grid-column:1/-1}
+#stage{position:relative;align-self:start;height:min(74vh,680px);background:var(--bg);position:sticky;top:0;z-index:1}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#gl{touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+#lab{pointer-events:none}
+#zoom{position:absolute;right:0;bottom:8px;display:flex;gap:6px;align-items:center}
+#zoom output{font-size:14px;color:var(--dim)}
+aside{display:grid;gap:18px;align-content:start}
+button,select,input[type=text]{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 12px}
+button{cursor:pointer;touch-action:manipulation}
+#zoom button{width:44px;padding:0;font-size:20px}
+input[type=text]{width:100%;font-size:18px}
+input[aria-invalid=true]{border-color:var(--mark)}
+select{width:100%}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label,legend{font-size:14px;color:var(--dim);padding:0}
+fieldset{border:0;margin:0;padding:0}
+.keys,.seg{display:grid;gap:6px;margin-top:6px}
+.keys{grid-template-columns:repeat(9,minmax(0,1fr))}
+.keys button{padding:0;min-height:40px}
+.seg{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg button{padding:0}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#051230;font-weight:600}
+.s{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.s input{grid-column:1/-1}
+.s output{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--acc)}
+#slice{accent-color:var(--mark)}
+#err{color:var(--mark);margin-top:6px}
+#err:empty{display:none}
+#say{font-size:15px;border-top:1px solid var(--line);padding-top:12px}
+.c{display:flex;gap:10px;align-items:center;min-height:44px;font-size:16px;color:var(--ink)}
+.c input{width:20px;height:20px;accent-color:var(--mark)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#more{border-top:1px solid var(--line);padding-top:16px;margin-top:8px;display:grid;gap:10px}
+b.m{color:var(--mark)}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;padding-top:10px}#stage{height:44vh;height:44svh;min-height:260px;margin-inline:-16px;border-bottom:1px solid var(--line)}#zoom{right:12px}}
+@media(max-height:500px) and (max-width:950px){#stage{position:relative;height:80vh}}
+header a{display:inline-block;padding:8px 0;color:var(--acc);text-underline-offset:3px}
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="./">STEM Tools</a><h1>4D grapher</h1></header>
+<div id="stage">
+<canvas id="gl" tabindex="0" role="img" aria-label="3D graph of the equation. Use the arrow keys to turn it."></canvas>
+<canvas id="lab" aria-hidden="true"></canvas>
+<div id="zoom"><output id="rng"></output><button id="out" aria-label="Show a wider range">−</button><button id="in" aria-label="Show a narrower range">+</button></div>
+</div>
+<aside>
+<div>
+<label for="eq">Equation</label>
+<input type="text" id="eq" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="err">
+<div class="keys" id="keys" aria-label="Insert a symbol"><button>x</button><button>y</button><button>z</button><button>i</button><button>²</button><button>^</button><button>(</button><button>)</button><button>=</button></div>
+<p id="err" role="alert"></p>
+</div>
+<div><label for="pre">Ready-made graphs</label><select id="pre"></select></div>
+<fieldset><legend>Axes shown</legend><div class="seg" id="axes"></div></fieldset>
+<div>
+<div class="s"><label for="slice" id="sn"></label><output id="sv" for="slice"></output><input type="range" id="slice"></div>
+<div class="s"><label for="yaw">Turn</label><output id="yv" for="yaw"></output><input type="range" id="yaw" min="-180" max="180" step="1"></div>
+<div class="s"><label for="pitch">Tilt</label><output id="pv" for="pitch"></output><input type="range" id="pitch" min="-90" max="90" step="1"></div>
+<button id="reset" style="width:100%;margin-top:6px">Reset view</button>
+</div>
+<p id="say" aria-live="polite"></p>
+<div>
+<label class="c"><input type="checkbox" id="only"> Show exact solutions only</label>
+<div class="two"><div><label for="owner">i axis belongs to</label><select id="owner"><option>x</option><option>y</option><option>z</option></select></div>
+<div><label for="part">Surface shows</label><select id="part"><option value="re">Real part</option><option value="im">Imaginary part</option></select></div></div>
+</div>
+</aside>
+<section id="more">
+<h2>What the fourth axis is</h2>
+<p>The i axis is the imaginary part of x. If w is your position on that axis, every x in your equation becomes x + wi. At w = 0 you have ordinary numbers.</p>
+<p>That turns y = x² into y = x² − w², which is a saddle. But x² also has an imaginary part, and the saddle ignores it. <b class="m">Orange</b> marks the points where nothing is ignored and the equation holds exactly. For y = x² those are the parabola you know and a second one opening downward along the i axis.</p>
+<h2>Typing equations</h2>
+<p>Use x, y, z, numbers, i, e and pi, with + − * / ^ and brackets. 2x and 3ix work without a multiplication sign. Functions: sqrt, sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, ln, log (base 10), abs, re, im, conj, arg.</p>
+<p>In an equation, i always means the imaginary unit. Roots and logs use the principal value, so x^(1/3) is complex when x is negative. A surface that touches zero without crossing it, such as (x − y)² = 0, won’t show.</p>
+</section>
+</main>
+<script src="4d-grapher/4d-grapher-math.js"></script>
+<script src="4d-grapher/4d-grapher.js"></script>
+</body>
+</html>
