@@ -1,0 +1,6 @@
+vision_bundle.js, vision_wasm_internal.js, vision_wasm_internal.wasm: MediaPipe Tasks Vision 0.10.35
+pose_landmarker_full.txt: MediaPipe Pose Landmarker (full, float16), the .task file as base64 text
+Copyright The MediaPipe Authors. Licensed under the Apache License, Version 2.0:
+http://www.apache.org/licenses/LICENSE-2.0
+Pinned on purpose. Versions 1.3.0 and later contain code that reports usage to Google
+(odml.pa.googleapis.com). 0.10.35 does not. Check for that before upgrading.
