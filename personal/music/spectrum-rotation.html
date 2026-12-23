@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Spectrum rotation · Sean Stephensen</title>
+<meta name="description" content="Turn a sound's spectrum in three dimensions and hear the shape you see.">
+<link rel="icon" href="../assets/sen-stamp-pine.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" content="#1E1F1D">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#1E1F1D;--ink:#F3F0E8;--soft:#A2A19B;--link:#B4CCD8;--panel:#292a27;--edge:#40403D;--key:#343531;--tube:#0b130e;--trace:#a9d9b0}
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+a{color:var(--link);text-underline-offset:.15em}
+.top,.notes{max-width:1240px;margin:auto;padding:14px 16px}.top{display:flex;gap:16px;align-items:baseline}
+h1{font-size:18px;margin:0;font-weight:650}h2{font-size:18px;margin:22px 0 6px}
+.rack{max-width:1240px;margin:auto;background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:16px 20px;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px 18px}
+.rack>*{grid-column:1/-1}.rack>figure{grid-column:auto}
+figure{margin:0;display:flex;flex-direction:column}figcaption{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft);padding-bottom:6px}
+canvas{display:block;width:100%;background:var(--tube);border:1px solid #000;border-radius:9px;box-shadow:0 0 0 1px var(--edge)}
+#flat{aspect-ratio:16/9}#deep{flex:1;min-height:210px;touch-action:pan-y;cursor:ew-resize}
+.keys{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,.file{font:inherit;font-size:15px;color:var(--ink);background:var(--key);border:1px solid #55564f;border-radius:4px;min-height:44px;padding:6px 13px;cursor:pointer}
+button:hover,select:hover,.file:hover{border-color:var(--soft)}button:disabled{opacity:.5;cursor:default}
+:focus-visible,.file:focus-within{outline:2px solid var(--link);outline-offset:2px}
+.lamp::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:9px;vertical-align:1px;background:#5c5d56}
+.lamp[aria-pressed=true]::before{background:#e8a45c}.lamp[aria-pressed=true]{border-color:#8d7a5c}
+.tr{background:none;border-color:transparent;padding-inline:6px 10px}.tr svg{vertical-align:middle;margin-right:7px}.tr[aria-pressed=false]{color:var(--soft);text-decoration:line-through}.tr[aria-pressed=false] svg{opacity:.35}
+.file{position:relative;display:inline-flex;align-items:center;max-width:260px}.file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+#power{font-weight:650;min-width:100px}
+.vol{display:flex;align-items:center;gap:9px;font-size:15px;width:190px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--link);cursor:pointer}
+.turns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;border-top:1px solid var(--edge);padding-top:14px}
+.turn{text-align:center}.turn h3{font-size:15px;margin:0;line-height:1.25;font-weight:600}.turn p{margin:2px 0 4px;font-size:14px;color:var(--soft)}
+.dial{display:block;width:min(100%,176px);margin:auto;touch-action:none;cursor:grab;border-radius:50%}.dial text{font:13px system-ui,sans-serif;fill:var(--soft);cursor:pointer}
+.turn output{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;margin-bottom:8px}
+.meter{display:flex;align-items:center;gap:9px;font-size:15px}.meter i{display:block;width:110px;height:6px;background:var(--tube);border-radius:3px;overflow:hidden}#needle{display:block;height:100%;background:var(--trace);transform-origin:0 0;transform:scaleX(0)}
+#say{margin:0;min-height:24px;text-align:center}
+#warn{color:#f0a88c;margin:0}
+details{border-top:1px solid var(--edge);padding-top:6px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}summary::before{content:"+";width:20px;font-size:19px}details[open] summary::before{content:"−"}
+#set{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px 26px;margin-bottom:12px}
+#set label{display:block;font-size:15px}#set label span{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px}#set b{font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}#set select{width:100%;font-size:16px}#set small{display:block;font-size:13px;color:var(--soft);line-height:1.35;margin-top:3px}
+.notes p{max-width:70ch;margin:0 0 10px}
+@media(max-width:860px){.rack{display:flex;flex-direction:column;border-radius:0;border-inline:0;padding:14px;gap:14px}#flat{aspect-ratio:4/3}#deep{flex:none;aspect-ratio:16/9;min-height:0}
+#space,#traces,details{order:1}.turns{gap:12px 8px}}
+@media(max-width:560px){.turn p{display:none}.turn h3{font-size:14px}.turn button{padding-inline:6px;width:100%}.dial text{font-size:17px}.vol{flex:1 1 150px}}
+</style></head><body>
+<header class="top"><a href="./">Music</a><h1>Spectrum rotation</h1></header>
+<main class="rack">
+<figure><figcaption>What the observer sees, and what you hear</figcaption><canvas id="flat" role="img" aria-label="Spectrum: frequency across, amplitude up, with the source, rotated, fitted and output curves"></canvas></figure>
+<figure id="space"><figcaption>The curve in space<span>Drag to look around</span></figcaption><canvas id="deep" role="img" aria-label="The spectrum curve turning in three dimensions"></canvas></figure>
+<div class="keys" id="traces" role="group" aria-label="Lines on the screen"></div>
+<div class="keys">
+<button id="power" class="lamp" aria-pressed="false">Play</button>
+<select id="source" aria-label="Sound"></select>
+<label class="file"><span id="fname">Use your own file</span><input id="file" type="file" accept="audio/*" aria-label="Use your own audio file"></label>
+<button id="hold" class="lamp" aria-pressed="false" title="Freeze the curve and keep it sounding">Hold</button>
+<button id="dry" class="lamp" aria-pressed="false" title="Hear the source without rotation">Original</button>
+<button id="zero">Zero all</button>
+<label class="vol">Volume<input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+<span class="meter" aria-hidden="true">Level<i><b id="needle"></b></i></span>
+</div>
+<p id="warn" role="alert" hidden></p>
+<div class="turns" id="turns"></div>
+<p id="say" role="status" aria-live="off"></p>
+<details><summary>Settings</summary><div id="set"></div><div class="keys"><button id="reset">Reset settings</button></div></details>
+</main>
+<section class="notes">
+<h2>How it works</h2>
+<p>A sound's spectrum is a curve: frequency across, amplitude up. Here that curve turns in space while the observer stays still, and you hear whatever shape the observer sees.</p>
+<p>The curve says how loud each frequency is, but not how the waves line up (their phase). That has to be chosen. Frequencies that stay put keep the source's phase, and parts that are flattened or stretched out are given random phase, which is what makes them sound like noise. You can change this in Settings.</p>
+<p>Your own files are played on your device and are not uploaded.</p>
+</section>
+<script src="spectrum-rotation/engine.js"></script>
+<script src="spectrum-rotation/sources.js"></script>
+<script src="spectrum-rotation/app.js"></script>
+</body></html>
