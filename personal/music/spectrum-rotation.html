@@ -15,17 +15,18 @@ a{color:var(--link);text-underline-offset:.15em}
 .top,.notes{max-width:1240px;margin:auto;padding:14px 16px}.top{display:flex;gap:16px;align-items:baseline}
 h1{font-size:18px;margin:0;font-weight:650}h2{font-size:18px;margin:22px 0 6px}
 .rack{max-width:1240px;margin:auto;background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:16px 20px;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px 18px}
-.rack>*{grid-column:1/-1}.rack>figure{grid-column:auto}
+.rack>*{grid-column:1/-1}.rack>#graphs,.rack>figure{grid-column:auto}
 figure{margin:0;display:flex;flex-direction:column}figcaption{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft);padding-bottom:6px}
 canvas{display:block;width:100%;background:var(--tube);border:1px solid #000;border-radius:9px;box-shadow:0 0 0 1px var(--edge)}
-#flat{aspect-ratio:16/9}#deep{flex:1;min-height:210px;touch-action:pan-y;cursor:ew-resize}
+#graphs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;gap:12px}#graphs canvas{aspect-ratio:16/9;cursor:pointer}#graphs figcaption{align-items:center;padding-bottom:2px;color:var(--ink)}#graphs .big{grid-column:1/-1;order:-1}
+.grow{border:0;background:none;color:var(--soft);font-size:13px;min-height:32px;padding:0 4px}
+#deep{flex:1;min-height:210px;touch-action:pan-y;cursor:ew-resize}
 .keys{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 button,select,.file{font:inherit;font-size:15px;color:var(--ink);background:var(--key);border:1px solid #55564f;border-radius:4px;min-height:44px;padding:6px 13px;cursor:pointer}
 button:hover,select:hover,.file:hover{border-color:var(--soft)}button:disabled{opacity:.5;cursor:default}
 :focus-visible,.file:focus-within{outline:2px solid var(--link);outline-offset:2px}
 .lamp::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:9px;vertical-align:1px;background:#5c5d56}
 .lamp[aria-pressed=true]::before{background:#e8a45c}.lamp[aria-pressed=true]{border-color:#8d7a5c}
-.tr{background:none;border-color:transparent;padding-inline:6px 10px}.tr svg{vertical-align:middle;margin-right:7px}.tr[aria-pressed=false]{color:var(--soft);text-decoration:line-through}.tr[aria-pressed=false] svg{opacity:.35}
 .file{position:relative;display:inline-flex;align-items:center;max-width:260px}.file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 #power{font-weight:650;min-width:100px}
 .vol{display:flex;align-items:center;gap:9px;font-size:15px;width:190px}
@@ -34,6 +35,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--link);curso
 .turn{text-align:center}.turn h3{font-size:15px;margin:0;line-height:1.25;font-weight:600}.turn p{margin:2px 0 4px;font-size:14px;color:var(--soft)}
 .dial{display:block;width:min(100%,176px);margin:auto;touch-action:none;cursor:grab;border-radius:50%}.dial text{font:13px system-ui,sans-serif;fill:var(--soft);cursor:pointer}
 .turn output{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;margin-bottom:8px}
+.jump{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:210px;margin:auto}.jump button{padding-inline:4px}.jump :is(:first-child,:last-child){grid-column:1/-1}
 .meter{display:flex;align-items:center;gap:9px;font-size:15px}.meter i{display:block;width:110px;height:6px;background:var(--tube);border-radius:3px;overflow:hidden}#needle{display:block;height:100%;background:var(--trace);transform-origin:0 0;transform:scaleX(0)}
 #say{margin:0;min-height:24px;text-align:center}
 #warn{color:#f0a88c;margin:0}
@@ -41,15 +43,14 @@ details{border-top:1px solid var(--edge);padding-top:6px}summary{cursor:pointer;
 #set{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px 26px;margin-bottom:12px}
 #set label{display:block;font-size:15px}#set label span{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px}#set b{font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}#set select{width:100%;font-size:16px}#set small{display:block;font-size:13px;color:var(--soft);line-height:1.35;margin-top:3px}
 .notes p{max-width:70ch;margin:0 0 10px}
-@media(max-width:860px){.rack{display:flex;flex-direction:column;border-radius:0;border-inline:0;padding:14px;gap:14px}#flat{aspect-ratio:4/3}#deep{flex:none;aspect-ratio:16/9;min-height:0}
-#space,#traces,details{order:1}.turns{gap:12px 8px}}
-@media(max-width:560px){.turn p{display:none}.turn h3{font-size:14px}.turn button{padding-inline:6px;width:100%}.dial text{font-size:17px}.vol{flex:1 1 150px}}
+@media(max-width:860px){.rack{display:flex;flex-direction:column;border-radius:0;border-inline:0;padding:14px;gap:14px}#graphs{gap:10px 8px}#graphs canvas{aspect-ratio:5/4}#graphs .big canvas{aspect-ratio:4/3}#deep{flex:none;aspect-ratio:16/9;min-height:0}
+#space,details{order:1}.turns{gap:12px 8px}}
+@media(max-width:560px){.turn p{display:none}.turn h3{font-size:14px}.grow{font-size:12px}.dial text{font-size:17px}.vol{flex:1 1 150px}}
 </style></head><body>
 <header class="top"><a href="./">Music</a><h1>Spectrum rotation</h1></header>
 <main class="rack">
-<figure><figcaption>What the observer sees, and what you hear</figcaption><canvas id="flat" role="img" aria-label="Spectrum: frequency across, amplitude up, with the source, rotated, fitted and output curves"></canvas></figure>
-<figure id="space"><figcaption>The curve in space<span>Drag to look around</span></figcaption><canvas id="deep" role="img" aria-label="The spectrum curve turning in three dimensions"></canvas></figure>
-<div class="keys" id="traces" role="group" aria-label="Lines on the screen"></div>
+<div id="graphs"></div>
+<figure id="space"><figcaption><span>The curve in space</span><span>Drag to look around</span></figcaption><canvas id="deep" role="img" aria-label="The spectrum curve turning in three dimensions"></canvas></figure>
 <div class="keys">
 <button id="power" class="lamp" aria-pressed="false">Play</button>
 <select id="source" aria-label="Sound"></select>
@@ -68,6 +69,7 @@ details{border-top:1px solid var(--edge);padding-top:6px}summary{cursor:pointer;
 <section class="notes">
 <h2>How it works</h2>
 <p>A sound's spectrum is a curve: frequency across, amplitude up. Here that curve turns in space while the observer stays still, and you hear whatever shape the observer sees.</p>
+<p>The four graphs follow the sound through: the source, the turned curve at its true size (which can leave the output range, shown as a box), the same curve scaled to fit, and what you actually hear, with one amplitude for each frequency.</p>
 <p>The curve says how loud each frequency is, but not how the waves line up (their phase). That has to be chosen. Frequencies that stay put keep the source's phase, and parts that are flattened or stretched out are given random phase, which is what makes them sound like noise. You can change this in Settings.</p>
 <p>Your own files are played on your device and are not uploaded.</p>
 </section>

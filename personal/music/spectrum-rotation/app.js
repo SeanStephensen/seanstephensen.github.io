@@ -23,17 +23,17 @@ const SETTINGS = [
   { k: 'match', name: 'Loudness', opts: { true: 'Match the source', false: 'Exactly as drawn' }, bool: 1 },
   ...AXES.map(a => ({ k: 's' + a.k, name: `Spin time, ${a.name.toLowerCase()}`, min: 2, max: 120, log: 1, text: v => Math.round(v) + ' s a turn', page: 1 }))
 ];
-const TRACES = [
-  { k: 'src', name: 'Source', color: '#7d8f82', dash: [2, 4], width: 1.3 },
-  { k: 'turned', name: 'Rotated, true size', color: '#e0a860', dash: [9, 6], width: 1.6 },
-  { k: 'fitted', name: 'Rescaled to fit', color: '#9cc4da', dash: [2, 5], width: 2 },
-  { k: 'out', name: 'Output', color: '#a9e0b2', dash: [], width: 1.7 }
+const GRAPHS = [
+  { k: 'source', name: 'Source audio', color: '#a9e0b2' },
+  { k: 'raw', name: 'Rotated, raw', color: '#e0a860' },
+  { k: 'scaled', name: 'Rotated, scaled', color: '#9cc4da' },
+  { k: 'output', name: 'Actual output', color: '#a9e0b2' }
 ];
 const FRESH = { ...ROTATION_DEFAULTS, sax: 16, say: 16, saz: 24 };
 const p = { ...FRESH }, saved = store.get();
 for (const s of SETTINGS) { const v = saved[s.k]; if (s.bool ? typeof v === 'boolean' : s.opts ? v in s.opts : Number.isFinite(v)) p[s.k] = s.opts ? v : clamp(v, s.min, s.max); }
-p.ax = 35; // open part-way, so every line can be told apart
-const spin = { ax: false, ay: false, az: false }, show = { src: true, turned: true, fitted: true, out: true };
+p.ax = 45; // open part-way, so there is something to see
+const spin = { ax: false, ay: false, az: false };
 let ctx = null, node = null, amp = null, meter = null, player = null, quiet = null, playing = false, busy = false, startedAt = 0, buffer = null, custom = null, view = null, needle = 0, cam = -28;
 const RATE = 44100, made = {}, example = (id, rate) => made[id + rate] ||= EXAMPLES.find(e => e.id === id).make(rate);
 
@@ -111,10 +111,11 @@ $('hold').onclick = () => { p.freeze = !p.freeze; buttons(); };
 $('dry').onclick = () => { p.bypass = !p.bypass; buttons(); };
 $('zero').onclick = () => { for (const a of AXES) { p[a.k] = 0; spin[a.k] = false; } };
 $('vol').oninput = level;
-$('traces').append(...TRACES.map(t => {
-  const b = document.createElement('button'); b.className = 'tr'; b.id = 'trace-' + t.k; b.setAttribute('aria-pressed', true);
-  b.innerHTML = `<svg width="38" height="16"><path d="M3 8H35" stroke="${t.color}" stroke-width="${t.width + 0.6}" stroke-dasharray="${t.dash}"/></svg>${t.name}`;
-  b.onclick = () => { show[t.k] = !show[t.k]; b.setAttribute('aria-pressed', show[t.k]); }; return b;
+$('graphs').append(...GRAPHS.map(q => {
+  const f = document.createElement('figure'); f.innerHTML = `<figcaption><span>${q.name}</span><button class="grow" aria-expanded="false" aria-label="Enlarge ${q.name}">Enlarge</button></figcaption><canvas role="img" aria-label="${q.name}: frequency across, amplitude up"></canvas>`;
+  const b = f.querySelector('button'); q.canvas = f.querySelector('canvas');
+  b.onclick = q.canvas.onclick = () => { const big = f.classList.toggle('big'); b.textContent = big ? 'Shrink' : 'Enlarge'; b.setAttribute('aria-expanded', big); b.setAttribute('aria-label', `${b.textContent} ${q.name}`); };
+  return f;
 }));
 
 const point = (deg, r) => [(80 + r * Math.sin(deg * D)).toFixed(1), (80 - r * Math.cos(deg * D)).toFixed(1)];
@@ -124,7 +125,7 @@ for (const a of AXES) {
   box.innerHTML = `<h3 id="h-${a.k}">${a.name}</h3><p>${a.note}</p>
 <svg class="dial" viewBox="-8 -4 176 168" id="${a.k}" role="slider" tabindex="0" aria-labelledby="h-${a.k}" aria-valuemin="0" aria-valuemax="360">
 <g fill="none">${ticks}</g>${[0, 90, 180, 270].map(d => { const [x, y] = point(d, 68); return `<text data-d="${d}" x="${x}" y="${+y + 5}" text-anchor="middle">${d}</text>`; }).join('')}
-<g class="turning"><circle cx="80" cy="80" r="50" fill="#1b1c1a" stroke="#55564f"/><circle cx="80" cy="80" r="37" fill="#30312e"/><path d="M80 34V58" stroke="#f3f0e8" stroke-width="3" stroke-linecap="round"/></g></svg><output id="o-${a.k}"></output><button class="lamp" id="spin-${a.k}" aria-pressed="false">Spin</button>`;
+<g class="turning"><circle cx="80" cy="80" r="50" fill="#1b1c1a" stroke="#55564f"/><circle cx="80" cy="80" r="37" fill="#30312e"/><path d="M80 34V58" stroke="#f3f0e8" stroke-width="3" stroke-linecap="round"/></g></svg><output id="o-${a.k}"></output><div class="jump"><button id="reset-${a.k}" aria-label="Reset ${a.name}">Reset</button><button id="back-${a.k}" aria-label="${a.name}, back 45 degrees">−45°</button><button id="on-${a.k}" aria-label="${a.name}, forward 45 degrees">+45°</button><button class="lamp" id="spin-${a.k}" aria-pressed="false">Spin</button></div>`;
   $('turns').append(box);
   const dial = $(a.k); let from = 0, grab = false;
   const angle = e => { const r = dial.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) / D; };
@@ -132,6 +133,9 @@ for (const a of AXES) {
   dial.onpointermove = e => { if (!grab) return; const n = angle(e), d = ((n - from + 540) % 360) - 180; from = n; p[a.k] = (p[a.k] + d + 360) % 360; };
   dial.onpointerup = dial.onpointercancel = () => { if (!grab) return; grab = false; const q = Math.round(p[a.k] / 90) * 90; if (Math.abs(q - p[a.k]) < 2.5) p[a.k] = q % 360; }; // settles on the quarter marks
   dial.onkeydown = e => { const s = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key]; if (s) p[a.k] = (Math.round(p[a.k]) + s + 360) % 360; else if (e.key === 'Home') p[a.k] = 0; else return; spin[a.k] = false; e.preventDefault(); };
+  // Jumps land on the next multiple of 45, wherever the knob is.
+  const go = v => { spin[a.k] = false; p[a.k] = (v + 360) % 360; };
+  $('on-' + a.k).onclick = () => go((Math.floor(p[a.k] / 45 + 0.01) + 1) * 45); $('back-' + a.k).onclick = () => go((Math.ceil(p[a.k] / 45 - 0.01) - 1) * 45); $('reset-' + a.k).onclick = () => go(0);
   $('spin-' + a.k).onclick = () => { spin[a.k] = !spin[a.k]; };
 }
 
@@ -151,33 +155,49 @@ function keep() { store.set(Object.fromEntries(SETTINGS.map(s => [s.k, p[s.k]]))
 $('reset').onclick = () => { for (const s of SETTINGS) p[s.k] = FRESH[s.k]; keep(); settings(); };
 
 // Screens
-const flat = $('flat'), deep = $('deep'), size = c => { const r = Math.min(2, devicePixelRatio || 1), w = Math.round(c.clientWidth * r), h = Math.round(c.clientHeight * r); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); return [g, w / r, h / r]; };
+const deep = $('deep'), size = c => { const r = Math.min(2, devicePixelRatio || 1), w = Math.round(c.clientWidth * r), h = Math.round(c.clientHeight * r); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); return [g, w / r, h / r]; };
 function beam(g, pts, t, fade = 1) { // a dim wide pass under a bright thin one, like light spreading in the glass
   if (pts.length < 1) return; g.beginPath(); let pen = false; for (const q of pts) { if (!q) { pen = false; continue; } pen ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); pen = true; }
   g.lineJoin = 'round'; g.lineCap = 'butt'; g.strokeStyle = t.color; g.setLineDash(t.dash);
   if (!t.dash.length) { g.globalAlpha = 0.1 * fade; g.lineWidth = t.width * 3; g.stroke(); } g.globalAlpha = fade; g.lineWidth = t.width; g.stroke(); g.globalAlpha = 1; g.setLineDash([]);
 }
-let box = null; const T = Object.fromEntries(TRACES.map(t => [t.k, t]));
-function hzMarks() { const m = p.scale === 'log' ? [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000] : Array.from({ length: 10 }, (_, i) => (i + 1) * (p.hi > 8000 ? 2000 : 500)); return m.filter(f => f >= p.lo && f <= p.hi); }
+function hzMarks(few) { const m = p.scale === 'log' ? few ? [100, 1000, 10000] : [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000] : Array.from({ length: 10 }, (_, i) => (i + 1) * (p.hi > 8000 ? few ? 5000 : 2000 : few ? 2000 : 500)); return m.filter(f => f >= p.lo && f <= p.hi); }
 const toU = f => p.scale === 'log' ? Math.log(f / p.lo) / Math.log(p.hi / p.lo) : (f - p.lo) / (p.hi - p.lo);
-function drawFlat(M) {
-  const [g, W, H] = size(flat), s = p.shape, wide = show.turned && !p.bypass && (p.az !== 0 || spin.az);
-  // Turning in the page needs room around the output range, and equal scales so the shape stays rigid.
-  let goal; if (wide) { const hh = s * 0.5 + 0.08, hw = hh * W / H; goal = [0.5 - Math.max(hw / s, 0.56), 0.5 + Math.max(hw / s, 0.56), 0.5 - hh, 0.5 + hh]; } else { const under = show.turned && !p.bypass && Math.cos(p.ax * D) < 0; goal = [-34 / W, 1 + 14 / W, under ? -0.6 : -24 / H, 1.03]; }
-  box = box && !calm ? box.map((v, i) => v + (goal[i] - v) * 0.14) : goal;
-  const X = u => (u - box[0]) / (box[1] - box[0]) * W, Y = y => H - (y - box[2]) / (box[3] - box[2]) * H;
+// The turned curve is drawn along its upper edge: peaks while upright, valleys once upside down, sliding between the two.
+function column(i, M) { const c = view.curve, w = (1 + M.d) / 2; return [c[i], c[i + 2] + (c[i + 1] - c[i + 2]) * w]; }
+let box = null;
+function drawGraph(q, M) {
+  const [g, W, H] = size(q.canvas), s = p.shape, raw = q.k === 'raw', few = W < 300, { curve: c, heard, pu, mean, sx, ox, sy, oy } = view;
+  // Only the raw graph shows what is outside the output range. Turning in the page also needs equal scales there, so the shape stays rigid.
+  let area = [-(few ? 32 : 34) / W, 1 + (few ? 6 : 12) / W, -22 / H, 1 + 6 / H];
+  if (raw) {
+    if (!p.bypass && (p.az !== 0 || spin.az)) { const hh = s * 0.5 + 0.08, hw = Math.max(hh * W / H / s, 0.56); area = [0.5 - hw, 0.5 + hw, 0.5 - hh, 0.5 + hh]; }
+    else if (!p.bypass && Math.cos(p.ax * D) < 0) area[2] = -0.6;
+    area = box = box && !calm ? box.map((v, i) => v + (area[i] - v) * 0.14) : area;
+  }
+  const X = u => (u - area[0]) / (area[1] - area[0]) * W, Y = y => H - (y - area[2]) / (area[3] - area[2]) * H, L = X(0), R = X(1), top = Y(1), base = Y(0);
   g.fillStyle = '#0b130e'; g.globalAlpha = playing && !calm ? 0.6 : 1; g.fillRect(0, 0, W, H); g.globalAlpha = 1; // part-clearing leaves a short afterglow
-  g.fillStyle = '#101c14'; g.fillRect(X(0), Y(1), X(1) - X(0), Y(0) - Y(1));
-  g.strokeStyle = '#26382c'; g.lineWidth = 1; g.fillStyle = '#93a898'; g.font = '13px system-ui,sans-serif'; g.beginPath();
-  let used = -99; g.textAlign = 'center'; for (const f of hzMarks()) { const x = X(toU(f)); g.moveTo(x, Y(0)); g.lineTo(x, Y(1)); if (x - used > 34 && x > 12 && x < W - 12) { g.fillText(f >= 1000 ? f / 1000 + 'k' : f, x, Math.min(H - 5, Y(0) + 15)); used = x; } }
-  g.textAlign = 'right'; const db = p.amp === 'db', step = p.floor < -70 ? 20 : 10; if (db) for (let d = 0; d > p.floor; d -= step) { const y = Y(1 - d / p.floor); g.moveTo(X(0), y); g.lineTo(X(1), y); if (Y(0) - Y(1) > 130 || d % 40 === 0) g.fillText(d, Math.max(26, X(0) - 5), y + (d ? 4 : 11)); } else for (let i = 1; i < 5; i++) { g.moveTo(X(0), Y(i / 5)); g.lineTo(X(1), Y(i / 5)); }
-  g.stroke(); g.strokeStyle = '#4b6a55'; g.strokeRect(X(0), Y(1), X(1) - X(0), Y(0) - Y(1));
-  const { curve: c, heard, pu, mean, sx, ox, sy, oy } = view, A = [], B = [], C = [], O = [], n = heard.length;
-  for (let i = 0; i < c.length; i += 2) { const dx = c[i] - pu, dy = c[i + 1] - mean, u = pu + M.a * dx + M.b * dy / s, y = mean + M.c * dx * s + M.d * dy; A.push([X(c[i]), Y(c[i + 1])]); B.push([X(u), Y(y)]); C.push([X(u * sx + ox), Y(y * sy + oy)]); }
-  let spike = 0; for (let i = 0; i < n; i++) if (heard[i] >= 0) spike++;
-  if (spike < 3) for (let i = 0; i < n; i++) { if (heard[i] >= 0) { const x = X((i + 0.5) / n); O.push([x, Y(0)], [x, Y(heard[i])]); } } else for (let i = 0; i < n; i++) O.push(heard[i] < 0 ? null : [X((i + 0.5) / n), Y(heard[i])]);
-  if (show.src) beam(g, A, T.src, 0.8); if (show.turned) beam(g, B, T.turned); if (show.fitted) beam(g, C, T.fitted); if (show.out) beam(g, O, T.out);
-  g.strokeStyle = '#f3f0e8'; g.lineWidth = 1.2; const x = X(pu), y = Y(mean); g.beginPath(); g.moveTo(x - 7, y); g.lineTo(x + 7, y); g.moveTo(x, y - 7); g.lineTo(x, y + 7); g.stroke();
+  g.fillStyle = '#101c14'; g.fillRect(L, top, R - L, base - top);
+  g.strokeStyle = '#26382c'; g.lineWidth = 1; g.fillStyle = '#93a898'; g.font = '12px system-ui,sans-serif'; g.beginPath(); g.textAlign = 'center'; let used = -99; const bare = few && raw && base - top < 100; // too small a box for labels
+  for (const f of hzMarks(few)) { const x = X(toU(f)); g.moveTo(x, base); g.lineTo(x, top); if (!bare && x - used > 34 && x > 12 && x < W - 12) { g.fillText(f >= 1000 ? f / 1000 + 'k' : f, x, Math.min(H - 5, base + 15)); used = x; } }
+  g.textAlign = 'right'; if (p.amp === 'db') { const step = few || base - top < 130 ? 40 : 20; for (let d = 0; d > p.floor; d -= step) { const y = Y(1 - d / p.floor); g.moveTo(L, y); g.lineTo(R, y); if (!bare) g.fillText(d, Math.max(24, L - 4), y + (d ? 4 : 10)); } }
+  else for (let i = 1; i < 5; i++) { g.moveTo(L, Y(i / 5)); g.lineTo(R, Y(i / 5)); }
+  g.stroke(); g.strokeStyle = '#4b6a55'; g.strokeRect(L, top, R - L, base - top);
+  const line = [];
+  if (q.k === 'output') {
+    const n = heard.length, on = heard.filter(v => v >= 0).length;
+    for (let i = 0; i < n; i++) { const x = X((i + 0.5) / n); if (on < 3) { if (heard[i] >= 0) line.push([x, base], [x, Y(heard[i])]); } else line.push(heard[i] < 0 ? null : [x, Y(heard[i])]); }
+  } else for (let i = 0; i < c.length; i += 3) {
+    if (q.k === 'source') { line.push([X(c[i]), Y(c[i + 1])]); continue; }
+    const [a, b] = column(i, M), dx = a - pu, dy = b - mean, u = pu + M.a * dx + M.b * dy / s, y = mean + M.c * dx * s + M.d * dy;
+    line.push(raw ? [X(u), Y(y)] : [X(u * sx + ox), Y(y * sy + oy)]);
+  }
+  g.save(); if (!raw) { g.beginPath(); g.rect(L - 1, top - 1, R - L + 2, base - top + 2); g.clip(); }
+  if (q.k === 'source' || q.k === 'output') { // these two are true graphs, one height per frequency, so they can be filled
+    g.fillStyle = q.color + '22'; g.beginPath(); let from = null, prev = null; for (const v of [...line, null]) { if (v) { if (!from) { from = v; g.moveTo(v[0], base); } g.lineTo(...v); prev = v; } else if (from) { g.lineTo(prev[0], base); g.closePath(); from = null; } } g.fill();
+  }
+  beam(g, line, { color: q.color, dash: [], width: few ? 1.3 : 1.6 }); g.restore();
+  if (raw || q.k === 'source') { g.strokeStyle = '#f3f0e8'; g.lineWidth = 1.2; const x = X(pu), y = Y(mean); g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x + 6, y); g.moveTo(x, y - 6); g.lineTo(x, y + 6); g.stroke(); }
 }
 function drawDeep(M) {
   const [g, W, H] = size(deep), s = p.shape, cy = Math.cos(cam * D), sy = Math.sin(cam * D), tilt = 0.3, reach = Math.max(s * 0.62, 0.75), k = Math.min(W / (2 * reach + 0.25), H / 1.75);
@@ -187,15 +207,15 @@ function drawDeep(M) {
   const path = (q, close) => { g.beginPath(); q.forEach((v, i) => i ? g.lineTo(...v) : g.moveTo(...v)); if (close) g.closePath(); };
   path([P(0, 0, 0), P(s, 0, 0), P(s, 1, 0), P(0, 1, 0)], true); g.fillStyle = '#16261b99'; g.fill(); g.strokeStyle = '#4b6a55'; g.lineWidth = 1; g.stroke();
   const { curve: c, pu, mean } = view, a = [], ghost = [], fall = [];
-  for (let i = 0; i < c.length; i += 2) {
-    const dx = (c[i] - pu) * s, dy = c[i + 1] - mean, x = pu * s + M.a * dx + M.b * dy, y = mean + M.c * dx + M.d * dy, z = M.e * dx + M.f * dy;
+  for (let i = 0; i < c.length; i += 3) {
+    const [across, up] = column(i, M), dx = (across - pu) * s, dy = up - mean, x = pu * s + M.a * dx + M.b * dy, y = mean + M.c * dx + M.d * dy, z = M.e * dx + M.f * dy;
     a.push(P(x, y, z)); ghost.push(P(x, y, 0)); if (i % 12 === 0) fall.push([P(x, y, z), P(x, y, 0)]);
   }
   g.strokeStyle = '#e0a86044'; g.beginPath(); for (const [u, v] of fall) { g.moveTo(...u); g.lineTo(...v); } g.stroke();
   g.strokeStyle = '#f3f0e8aa'; g.setLineDash([3, 5]); g.beginPath();
   const on = k => p[k] !== 0 || spin[k], none = !AXES.some(q => on(q.k)), line = (u, v) => { g.moveTo(...u); g.lineTo(...v); };
   if (on('ax') || none) line(P(-0.1, mean, 0), P(s + 0.1, mean, 0)); if (on('ay') || none) line(P(pu * s, -0.12, 0), P(pu * s, 1.12, 0)); if (on('az') || none) line(P(pu * s, mean, -0.6), P(pu * s, mean, 0.6)); g.stroke(); g.setLineDash([]);
-  if (show.turned) beam(g, ghost, T.turned, 0.6); beam(g, a, { ...T.out, width: 1.3 });
+  beam(g, ghost, { color: '#e0a860', dash: [9, 6], width: 1.3 }, 0.6); beam(g, a, { color: '#a9e0b2', dash: [], width: 1.3 });
 }
 let hold = null; deep.onpointerdown = e => { hold = [e.clientX, cam]; deep.setPointerCapture(e.pointerId); }; deep.onpointermove = e => { if (hold) cam = clamp(hold[1] + (e.clientX - hold[0]) * 0.4, -85, 85); }; deep.onpointerup = deep.onpointercancel = () => { hold = null; };
 
@@ -219,7 +239,7 @@ function frame(t) {
     if ($('o-' + a.k).textContent !== v + '°') { $('o-' + a.k).textContent = v + '°'; $(a.k).setAttribute('aria-valuenow', v); $(a.k).setAttribute('aria-valuetext', v + ' degrees'); }
     $('spin-' + a.k).setAttribute('aria-pressed', spin[a.k]);
   }
-  send(); const M = p.bypass ? rotationMatrix(0, 0, 0) : rotationMatrix(p.ax, p.ay, p.az); drawFlat(M); drawDeep(M);
+  send(); const M = p.bypass ? rotationMatrix(0, 0, 0) : rotationMatrix(p.ax, p.ay, p.az); for (const q of GRAPHS) drawGraph(q, M); drawDeep(M);
   let db = -60; if (playing && meter) { meter.getByteTimeDomainData(buf); let s = 0; for (const x of buf) s += (x - 128) ** 2; db = 20 * Math.log10(Math.sqrt(s / buf.length) / 128 * 1.414 + 1e-4); }
   needle += (clamp((db + 40) / 40, 0, 1) - needle) * Math.min(1, dt * 9); $('needle').style.transform = `scaleX(${needle.toFixed(3)})`;
   if (t - said > 200) { said = t; const d = describe(); if ($('say').textContent !== d) $('say').textContent = d; }
