@@ -81,13 +81,8 @@ heading = "Tools"
 
 [[pages.items]]
 title = "Moon cycles"
-desc = "The moon as it looks from any place, date and time, with its light and shadow, size and craters. A graph for each of its cycles shows how they drift in and out of step."
+desc = "The moon as it looks from any place, date and time, with its light and shadow, size and craters. A graph for each of its cycles shows how they drift in and out of step. Includes 100 moon facts."
 url = "moon.html"
-
-[[pages.items]]
-title = "Moon facts"
-desc = "One hundred facts about the science, history, visits and beliefs around the moon, one at a time under a slowly turning moon."
-url = "moon.html#moon-facts"
 
 [[pages.items]]
 title = "Vitruvian"
