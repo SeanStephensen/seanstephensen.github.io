@@ -31,7 +31,9 @@ h3 + .small { margin: -.2rem 0 .5rem; }
 .tagline { color: var(--mid); margin: .3rem 0 0; }
 a { color: var(--accent); text-underline-offset: .15em; }
 header { padding-bottom: 1.25rem; border-bottom: 2px solid var(--rule); }
-.logo { display: block; height: 3.2rem; width: auto; margin: 0 0 1rem; }
+.logo { display: block; height: 3.2rem; width: auto; }
+header h1:has(.logo) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; margin: 0 0 1rem; }
+.logo-rest { font-size: 1.6rem; font-weight: 500; }
 article { padding: 1.25rem 0; border-top: 1px solid var(--line); }
 article:first-of-type { border-top: 0; }
 article p { margin: 0 0 .6rem; }
@@ -91,3 +93,7 @@ html:active-view-transition-type(backwards)::view-transition-new(root) { animati
   .project { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
   .model canvas { height: 11rem; }
 }
+/* Nav labels never break inside; on very narrow phones the row tightens, then wraps. */
+nav { flex-wrap: wrap; row-gap: .25rem; }
+nav a { white-space: nowrap; }
+@media (max-width: 24rem) { nav { gap: .25rem .9rem; font-size: .9rem; } }
