@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-version="3"><head><meta charset="utf-8">
+<html lang="en" data-version="4"><head><meta charset="utf-8">
 <title>Spectrum rotation · Sean Stephensen</title>
 <meta name="description" content="Turn a sound's spectrum in three dimensions and hear the shape you see.">
 <link rel="icon" href="../assets/sen-stamp-pine.svg" type="image/svg+xml">
@@ -28,6 +28,7 @@ button:hover,select:hover,.file:hover{border-color:var(--soft)}button:disabled{o
 .lamp::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:9px;vertical-align:1px;background:#5c5d56}
 .lamp[aria-pressed=true]::before{background:#e8a45c}.lamp[aria-pressed=true]{border-color:#8d7a5c}
 .file{position:relative;display:inline-flex;align-items:center;max-width:260px}.file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+#result{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 300px}#size{font-size:14px;color:var(--soft);overflow-wrap:anywhere}#listen{height:44px;flex:1 1 220px;max-width:340px}a.file{text-decoration:none}
 #power{font-weight:650;min-width:100px}
 .vol{display:flex;align-items:center;gap:9px;font-size:15px;width:190px}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--link);cursor:pointer}
@@ -61,6 +62,11 @@ details{border-top:1px solid var(--edge);padding-top:6px}summary{cursor:pointer;
 <label class="vol">Volume<input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
 <span class="meter" aria-hidden="true">Level<i><b id="needle"></b></i></span>
 </div>
+<div class="keys" id="saving">
+<button id="rec" class="lamp" aria-pressed="false" title="Record what you hear, including knob moves">Record</button>
+<button id="whole" title="Run the whole sound through with the knobs as they are">Save whole sound</button>
+<div id="result" hidden><span id="size"></span><audio id="listen" controls></audio><button id="share">Share or save</button><a id="download" class="file">Download</a></div>
+</div>
 <p id="warn" role="alert" hidden></p>
 <div class="turns" id="turns"></div>
 <p id="say" role="status" aria-live="off"></p>
@@ -71,11 +77,13 @@ details{border-top:1px solid var(--edge);padding-top:6px}summary{cursor:pointer;
 <p>A sound's spectrum is a curve: frequency across, amplitude up. Here that curve turns in space while the observer stays still, and you hear whatever shape the observer sees.</p>
 <p>The four graphs follow the sound through: the source, the turned curve at its true size (which can leave the output range, shown as a box), the same curve scaled to fit, and what you actually hear, with one amplitude for each frequency.</p>
 <p>The curve says how loud each frequency is, but not how the waves line up (their phase). That has to be chosen. Frequencies that stay put keep the source's phase, and parts that are flattened or stretched out are given random phase, which is what makes them sound like noise. You can change this in Settings.</p>
+<p>Record captures what you hear, including knob moves and spins. Save whole sound runs the full sound through with the knobs as they are now. Both give you a WAV file.</p>
 <p>Your own files are played on your device and are not uploaded.</p>
 </section>
 <!-- Browsers keep these files for ten minutes. After any change here or in the scripts, raise the version everywhere:
-     sed -i 's/data-version="3"/data-version="4"/; s/?v=3/?v=4/' on this file, and VERSION in app.js. -->
-<script src="spectrum-rotation/engine.js?v=3"></script>
-<script src="spectrum-rotation/sources.js?v=3"></script>
-<script src="spectrum-rotation/app.js?v=3"></script>
+     sed -i 's/data-version="4"/data-version="5"/; s/?v=4/?v=5/' on this file, and VERSION in app.js. -->
+<script src="spectrum-rotation/engine.js?v=4"></script>
+<script src="spectrum-rotation/sources.js?v=4"></script>
+<script src="spectrum-rotation/save.js?v=4"></script>
+<script src="spectrum-rotation/app.js?v=4"></script>
 </body></html>
