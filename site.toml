@@ -70,7 +70,7 @@ title = "Virtual performers"
 desc = "A generative instrument that runs in the browser. A group of performers each sing a tone, hear only some of the others, and adjust their pitch by a rule. Pick a starting scene, turn the sound on, and change anything."
 url = "virtual-performers.html"
 
-# Interactive tools, newest first. Each one is its own full-width page in
+# Interactive tools, in the order shown. Each one is its own full-width page in
 # personal/stem-tools/, because this page's column is too narrow for them.
 [[pages]]
 slug = "stem-tools"
@@ -88,3 +88,8 @@ url = "moon.html"
 title = "Vitruvian"
 desc = "How close are you to Leonardo's ideal body? Use a photo or a tape measure and get a score, your ape index and a wireframe coloured by how far each part is from his ratios. Photos never leave your device."
 url = "vitruvian.html"
+
+[[pages.items]]
+title = "4D grapher"
+desc = "Graph any equation in x, y and z, including imaginary numbers. Pick three of the four axes to see in 3D and move through the fourth with a slider."
+url = "4d-grapher.html"
