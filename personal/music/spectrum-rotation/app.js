@@ -1,4 +1,7 @@
-{
+const VERSION = '3'; // must match data-version in the page
+// A saved copy of an older page can meet this newer script. Then fetch the matching page, once.
+if (document.documentElement.dataset.version !== VERSION && !location.search.includes('fresh=' + VERSION)) location.replace(location.pathname + '?fresh=' + VERSION);
+else {
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), D = Math.PI / 180;
 const store = { get() { try { return JSON.parse(localStorage.getItem('spectrum-rotation-v1')) || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem('spectrum-rotation-v1', JSON.stringify(v)); } catch {} } };
 const AXES = [
@@ -71,7 +74,7 @@ function wake() {
 let setup = null;
 const build = () => setup ||= (async () => {
   if (!ctx.audioWorklet) throw new Error('This browser is too old to run the sound engine.');
-  const dir = 'spectrum-rotation/'; await ctx.audioWorklet.addModule(dir + 'engine.js'); await ctx.audioWorklet.addModule(dir + 'worklet.js');
+  const dir = 'spectrum-rotation/'; await ctx.audioWorklet.addModule(dir + 'engine.js?v=' + VERSION); await ctx.audioWorklet.addModule(dir + 'worklet.js?v=' + VERSION);
   node = new AudioWorkletNode(ctx, 'spectrum-rotation', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' });
   node.port.onmessage = e => { if (playing) view = e.data; };
   amp = ctx.createGain(); amp.gain.value = 0; meter = ctx.createAnalyser(); meter.fftSize = 2048;

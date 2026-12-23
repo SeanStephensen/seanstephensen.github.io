@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en" data-version="3"><head><meta charset="utf-8">
 <title>Spectrum rotation · Sean Stephensen</title>
 <meta name="description" content="Turn a sound's spectrum in three dimensions and hear the shape you see.">
 <link rel="icon" href="../assets/sen-stamp-pine.svg" type="image/svg+xml">
@@ -73,7 +73,9 @@ details{border-top:1px solid var(--edge);padding-top:6px}summary{cursor:pointer;
 <p>The curve says how loud each frequency is, but not how the waves line up (their phase). That has to be chosen. Frequencies that stay put keep the source's phase, and parts that are flattened or stretched out are given random phase, which is what makes them sound like noise. You can change this in Settings.</p>
 <p>Your own files are played on your device and are not uploaded.</p>
 </section>
-<script src="spectrum-rotation/engine.js"></script>
-<script src="spectrum-rotation/sources.js"></script>
-<script src="spectrum-rotation/app.js"></script>
+<!-- Browsers keep these files for ten minutes. After any change here or in the scripts, raise the version everywhere:
+     sed -i 's/data-version="3"/data-version="4"/; s/?v=3/?v=4/' on this file, and VERSION in app.js. -->
+<script src="spectrum-rotation/engine.js?v=3"></script>
+<script src="spectrum-rotation/sources.js?v=3"></script>
+<script src="spectrum-rotation/app.js?v=3"></script>
 </body></html>
