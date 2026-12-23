@@ -88,3 +88,8 @@ url = "moon.html"
 title = "Moon facts"
 desc = "One hundred facts about the science, history, visits and beliefs around the moon, one at a time under a slowly turning moon."
 url = "moon.html#moon-facts"
+
+[[pages.items]]
+title = "Vitruvian"
+desc = "How close are you to Leonardo's ideal body? Use a photo or a tape measure and get a score, your ape index and a wireframe coloured by how far each part is from his ratios. Photos never leave your device."
+url = "vitruvian.html"

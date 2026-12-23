@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vitruvian · Sean Stephensen</title>
+<link rel="icon" href="vitruvian/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#6a1413">
+<meta name="description" content="How close are you to Leonardo’s ideal body? Use a photo or a tape measure, get your score, ape index and wireframe.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="vitruvian/style.css">
+</head>
+<body>
+<header>
+  <button id="home" class="plain" aria-label="Back to the title screen">VITRUVIAN</button>
+  <span class="hi"><small>HI-SCORE</small> <b id="hi">-----</b></span>
+  <button id="sound" class="plain" aria-pressed="true">SOUND ON</button>
+</header>
+<main>
+  <p class="back"><a href="./">STEM Tools</a></p>
+  <section id="s-title">
+    <div class="art" id="hero"></div>
+    <div class="side">
+      <p class="mirror" aria-hidden="true">Tanto apre l’omo nelle braccia quanto è la sua altezza</p>
+      <h1>How Vitruvian are you?</h1>
+      <p class="lead">Leonardo wrote down the ratios of an ideal body around 1490. Step into the square and see how yours compare.</p>
+      <p class="insert" aria-hidden="true">INSERT PHOTO</p>
+      <div class="stack-btns">
+        <button class="go" data-to="guide">START</button>
+        <button data-to="tape">NO PHOTO? USE A TAPE</button>
+        <button id="to-board" data-to="board">LEADERBOARD</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-guide" hidden>
+    <div class="art" id="pose"></div>
+    <div class="side">
+      <h2>Strike the pose</h2>
+      <ul>
+        <li>Face the camera, arms straight out, feet together.</li>
+        <li>Put the phone upright at belly height, about 10 feet away. Tilting it skews the ratios.</li>
+        <li>Fitted clothes and bare feet give the best points.</li>
+      </ul>
+      <p class="promise"><b>Your photo stays on this device.</b> It is analyzed once, never uploaded and never stored. Pressing Calculate wipes it.</p>
+      <div class="stack-btns">
+        <button class="go" id="open-cam">USE CAMERA</button>
+        <label class="btn" for="file">UPLOAD A PHOTO</label>
+        <input id="file" type="file" accept="image/*">
+        <button data-to="tape">TYPE MEASUREMENTS</button>
+      </div>
+      <p id="guide-msg" class="msg" role="status"></p>
+    </div>
+  </section>
+
+  <section id="s-camera" class="one" hidden>
+    <div class="cam"><video id="video" playsinline muted></video><div id="count" aria-live="assertive"></div><i class="corners"></i></div>
+    <p class="live"><i></i> Camera is on. Nothing is being recorded.</p>
+    <div class="row">
+      <button class="go" id="timer">10 SECOND TIMER</button>
+      <button id="snap">SNAP NOW</button>
+      <button id="flip">FLIP CAMERA</button>
+      <button id="cam-back">BACK</button>
+    </div>
+  </section>
+
+  <section id="s-adjust" class="work" hidden>
+    <div class="stage-wrap">
+      <div id="stage"><canvas id="photo"></canvas><svg id="marks" aria-hidden="true"></svg><div id="busy" hidden><p id="busy-t">Finding your joints</p><div class="bar"><i id="busy-b"></i></div></div></div>
+    </div>
+    <div class="side">
+      <h2>Fine tune the points</h2>
+      <p id="adj-msg" class="msg" role="status"></p>
+      <div class="pt"><span id="pt-n"></span><strong id="pt-name"></strong><span id="pt-tip"></span></div>
+      <div class="controls">
+        <canvas id="loupe" width="260" height="260" aria-label="Close-up of the selected point"></canvas>
+        <div class="pad" role="group" aria-label="Nudge the point">
+          <button data-n="0,-1" aria-label="Up">▲</button><button data-n="-1,0" aria-label="Left">◀</button>
+          <button data-n="1,0" aria-label="Right">▶</button><button data-n="0,1" aria-label="Down">▼</button>
+        </div>
+        <div class="ab"><button id="prev">PREV</button><button id="next">NEXT</button></div>
+      </div>
+      <p class="hint">Drag any point on the photo, or use the arrows for small moves.</p>
+      <div class="row"><button class="go" id="calc">CALCULATE</button><button id="discard">DISCARD PHOTO</button></div>
+      <p class="hint">Calculate wipes the photo for good, so check the points first.</p>
+    </div>
+  </section>
+
+  <section id="s-tape" class="work" hidden>
+    <div class="art" id="map"></div>
+    <form id="tape-form" class="side" novalidate>
+      <h2>Tape measure round</h2>
+      <p>All in inches. Decimals are fine: 12.5 is twelve and a half. A friend with a tape helps.</p>
+      <div id="fields"></div>
+      <p id="tape-msg" class="msg" role="alert"></p>
+      <div class="row"><button class="go">CALCULATE</button></div>
+    </form>
+  </section>
+
+  <section id="s-result" hidden>
+    <div class="scorebar"><div><p id="r-title" class="title"></p><p class="big"><span id="r-score">0</span><small> / 10000</small></p></div>
+      <p id="wiped" class="stamp" hidden>PHOTO WIPED</p>
+      <div class="row" id="r-act"></div></div>
+    <div class="card" id="r-card"></div>
+    <details><summary>How is the score worked out?</summary>
+      <p>Eleven of Leonardo’s rules are measured. Each one starts at 100 marks and loses 3 for every 1% you are away from his number, longer or shorter. Your score is the average of the eleven, times 100. All eleven count the same.</p>
+      <p>From a photo, treat differences of a few hundred points as a tie. Camera tilt, clothes and where you put the points all move it.</p></details>
+    <p class="hint">Leonardo’s numbers are an artist’s idea of beauty, not a health check. Real people miss several of them.</p>
+  </section>
+
+  <section id="s-initials" class="one" hidden>
+    <h2>Enter your initials</h2>
+    <p class="big"><span id="i-score"></span></p>
+    <div id="slots"></div>
+    <p class="promise">This saves your three letters, your ratios and the date where other players can see them. Each set of letters can only be used once. No photo, height or inches.</p>
+    <p id="i-msg" class="msg" role="alert"></p>
+    <div class="row"><button class="go" id="i-save">SAVE SCORE</button><button id="i-skip">BACK</button></div>
+  </section>
+
+  <section id="s-board" class="one" hidden>
+    <h2>Leaderboard</h2>
+    <p id="b-note"></p>
+    <div id="rows"></div>
+    <div class="row"><button class="go" data-to="guide">PLAY</button></div>
+  </section>
+
+  <section id="s-entry" hidden>
+    <div class="scorebar"><div><p id="e-title" class="title"></p><p class="big" id="e-score"></p></div><div class="row"><button data-to="board">LEADERBOARD</button><button id="e-del" hidden>DELETE MY ENTRY</button></div></div>
+    <div class="card" id="e-card"></div>
+  </section>
+</main>
+<script type="module" src="vitruvian/app.js"></script>
+</body>
+</html>
