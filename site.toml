@@ -69,3 +69,17 @@ intro = ""
 title = "Virtual performers"
 desc = "A generative instrument that runs in the browser. A group of performers each sing a tone, hear only some of the others, and adjust their pitch by a rule. Pick a starting scene, turn the sound on, and change anything."
 url = "virtual-performers.html"
+
+# Interactive tools, newest first. Each one is its own full-width page in
+# personal/working-models/, because this page's column is too narrow for them.
+[[pages]]
+slug = "working-models"
+title = "Working Models"
+theme = "muted"
+intro = "Small tools for seeing how things work."
+heading = "Tools"
+
+[[pages.items]]
+title = "Moon cycles"
+desc = "The moon as it looks from any place, date and time, with its light and shadow, size and craters. A graph for each of its cycles shows how they drift in and out of step."
+url = "moon.html"
