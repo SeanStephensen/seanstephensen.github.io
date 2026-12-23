@@ -4,8 +4,8 @@
   "start_url": "../moon.html",
   "scope": "../",
   "display": "standalone",
-  "background_color": "#07080a",
-  "theme_color": "#07080a",
+  "background_color": "#051230",
+  "theme_color": "#051230",
   "icons": [
     {
       "src": "icon-192.png",

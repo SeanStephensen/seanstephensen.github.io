@@ -29,61 +29,17 @@ const compass = az => COMPASS[Math.round(az / 45) % 8];
 
 // ---- The moon picture (WebGL) ----
 const canvas = $('gl'), FILL = .92, MAX = .5586, MEAN = .5181;   // degrees across: closest, average
-const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false });
-let shader, ready = false, picture = null;
-if (gl) {
-  const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  shader = gl.createProgram();
-  gl.attachShader(shader, make(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}'));
-  gl.attachShader(shader, make(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 q;
-    uniform sampler2D surface,relief;uniform vec3 eye,sun,rt,up;uniform float radius,px;
-    void main(){
-      vec2 d=q/radius;float r=length(d);if(r>1.+px){gl_FragColor=vec4(.027,.031,.039,1.);return;}
-      vec2 e=r>.9999?d/r*.9999:d;float z=sqrt(1.-dot(e,e));
-      vec3 n=normalize(rt*e.x+up*e.y+eye*z);
-      vec2 uv=vec2(atan(n.y,n.x)/6.2831853+.5,.5-asin(clamp(n.z,-1.,1.))/3.14159265);
-      vec3 east=normalize(vec3(-n.y,n.x,1e-5)),north=cross(n,east);
-      vec2 s=(texture2D(relief,uv).rg*255.-128.)/127.*.35*2.;
-      vec3 m=normalize(n-east*s.x-north*s.y);
-      float flat0=dot(n,sun),mu0=max(dot(m,sun),0.)*smoothstep(-.02,.05,flat0),mu=max(z,.05);
-      float light=mix(mu0,2.*mu0/(mu0+mu),.55);
-      float a=texture2D(surface,uv).r;a=pow(a,1.5)*1.5;
-      vec3 c=vec3(1.,.985,.955)*a*(light+.012);
-      c=pow(c,vec3(1./1.35));
-      gl_FragColor=vec4(mix(c,vec3(.027,.031,.039),smoothstep(1.-px,1.+px,r)),1.);
-    }`));
-  gl.linkProgram(shader); gl.useProgram(shader);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.bindAttribLocation(shader, 0, 'p');
-  gl.vertexAttribPointer(gl.getAttribLocation(shader, 'p'), 2, gl.FLOAT, false, 0, 0);
-  const load = async (url, unit, name) => {
-    const image = await createImageBitmap(await (await fetch(url)).blob());
-    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.uniform1i(gl.getUniformLocation(shader, name), unit);
-  };
-  picture = Promise.all([load('moon/moon-surface.jpg', 0, 'surface'), load('moon/moon-relief.jpg', 1, 'relief')])
-    .then(() => { ready = true; draw(); }, () => { $('labels').innerHTML = '<text x="16" y="28">The moon map did not load. Reload the page to try again.</text>'; });
-}
-
+const BACK = [5 / 255, 18 / 255, 48 / 255];     // Deep Indigo
+const picture = MoonPicture(canvas, BACK);
+picture.ready.then(() => draw(), () => { $('labels').innerHTML = '<text x="16" y="28">The moon map did not load. Reload the page to try again.</text>'; });
 let featureTimer, countText = '', fast = false;   // fast: a drag or playback is running
 function drawMoon(m) {
   const size = canvas.clientWidth, v = Moon.view(S.ms, S.place, S.northUp), R = FILL * m.size / MAX;
-  if (gl && ready) {
-    const w = Math.round(size * Math.min(devicePixelRatio || 1, 2));
-    if (canvas.width !== w) canvas.width = canvas.height = w;
-    gl.viewport(0, 0, w, w);
-    const u = (n, a) => gl.uniform3fv(gl.getUniformLocation(shader, n), a), f = (n, x) => gl.uniform1f(gl.getUniformLocation(shader, n), x);
-    u('eye', v.toEye); u('sun', v.toSun); u('rt', v.right); u('up', v.up); f('radius', R); f('px', 1.5 / (w * R / 2));
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    const c = $('mini').getContext('2d'); c.drawImage(canvas, 0, 0, 88, 88);
-  }
+  picture.draw(v, R);
+  if (picture.loaded) $('mini').getContext('2d').drawImage(canvas, 0, 0, 88, 88);
   const list = Moon.visible(FEATURES, v), h = size / 2, X = f => h + f.x * R * h, Y = f => h - f.y * R * h;
   if (!list.some(f => f.name === S.pick)) S.pick = null;
-  let out = `<circle cx="${h}" cy="${h}" r="${FILL * MEAN / MAX * h}" fill="none" stroke="#8fc0e0" stroke-dasharray="3 5" opacity=".75"/><text x="10" y="${size - 12}">Dashed ring: average size</text>`;
+  let out = `<circle cx="${h}" cy="${h}" r="${FILL * MEAN / MAX * h}" fill="none" stroke="#97acc8" stroke-dasharray="3 5" opacity=".75"/><text x="10" y="${size - 12}">Dashed ring: average size</text>`;
   const boxes = [[0, size - 28, 175, 28]], picked = list.filter(f => f.name === S.pick);
   const wanted = S.names ? [...picked, ...list.filter(f => f.name !== S.pick)] : picked, limit = size < 380 ? 9 : 15;
   let shown = 0;
@@ -95,10 +51,10 @@ function drawMoon(m) {
       .find(b => b[0] > 2 && b[0] + b[2] < size - 2 && b[1] > 2 && b[1] + 18 < size - 2 && !boxes.some(o => b[0] < o[0] + o[2] && o[0] < b[0] + b[2] && b[1] < o[1] + o[3] && o[1] < b[1] + b[3]));
     if (!spot) continue;
     boxes.push(spot, [x - 5, y - 5, 10, 10]); shown++;
-    out += `<circle cx="${x}" cy="${y}" r="${on ? 7 : 2.5}" fill="${on ? 'none' : '#fff'}" stroke="${on ? '#ff8a70' : '#000'}" stroke-width="${on ? 2.5 : .7}"/><text x="${spot[0] + 3}" y="${spot[1] + 14}"${on ? ' font-weight="600"' : ''}>${esc(f.name)}</text>`;
+    out += `<circle cx="${x}" cy="${y}" r="${on ? 7 : 2.5}" fill="${on ? 'none' : '#fff'}" stroke="${on ? '#eeb480' : '#051230'}" stroke-width="${on ? 2.5 : .7}"/><text x="${spot[0] + 3}" y="${spot[1] + 14}"${on ? ' font-weight="600"' : ''}>${esc(f.name)}</text>`;
   }
-  if (gl && !ready) out += `<text x="${h}" y="${h}" text-anchor="middle">Loading the moon map</text>`;
-  if (!gl) out += `<text x="16" y="28">This browser cannot draw the moon (WebGL is off).</text>`;
+  if (picture.works && !picture.loaded) out += `<text x="${h}" y="${h}" text-anchor="middle">Loading the moon map</text>`;
+  if (!picture.works) out += `<text x="16" y="28">This browser cannot draw the moon (WebGL is off).</text>`;
   $('labels').innerHTML = out;
 
   countText = list.length ? `${list.length} of ${FEATURES.length} listed features are lit and facing you. Pick one to find it.` : 'Nothing listed is in sunlight right now. Try a few days later.';
@@ -204,10 +160,10 @@ function drawSky(m) {
     }
     drawSky.path = `<path d="${d}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 4" opacity=".8"/>` + marks.map(([x, y, t]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#fff"/><text x="${clamp(x, 24, W - 24)}" y="${y < 30 ? y + 19 : y - 9}" text-anchor="middle" style="fill:#fff">${t}</text>`).join('');
   }
-  const s = m.sun.alt, sky = s > 0 ? '#4f86ab' : s > -6 ? '#3f6078' : s > -12 ? '#2b4051' : '#141c25', r = 9;
+  const s = m.sun.alt, sky = s > 0 ? '#5d7596' : s > -6 ? '#3d5076' : s > -12 ? '#1d2c54' : '#030a1d', r = 9;
   const dirs = [0, 45, 90, 135, 180, 225, 270, 315].filter((a, i) => W > 480 || i % 2 === 0).map(a => { const x = X(a); return `<text x="${clamp(x, 8, W - 8)}" y="${H - 11}" text-anchor="${x < 20 ? 'start' : x > W - 20 ? 'end' : 'middle'}" style="fill:#fff">${{ 0: 'North', 45: 'NE', 90: 'East', 135: 'SE', 180: 'South', 225: 'SW', 270: 'West', 315: 'NW' }[a]}</text>`; }).join('');
-  const body = (p, fill, name) => p.alt < -1 ? '' : `<circle cx="${X(p.az)}" cy="${Y(p.alt)}" r="${r}" fill="${fill}" stroke="${name === 'Moon' ? '#ff8a70' : 'none'}" stroke-width="2.5"/>` + (name === 'Sun' ? `<text x="${X(p.az)}" y="${Y(p.alt) + 25}" text-anchor="middle" style="fill:#fff">Sun</text>` : '');
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Path of the moon across the sky on this day"><rect width="${W}" height="${H}" fill="${sky}"/>${drawSky.path}${body(m.sun, '#ffd76a', 'Sun')}${body(m.moon, '#f3f1ea', 'Moon')}<rect y="${ground}" width="${W}" height="${H - ground}" fill="#23282b"/>${dirs}</svg>`;
+  const body = (p, fill, name) => p.alt < -1 ? '' : `<circle cx="${X(p.az)}" cy="${Y(p.alt)}" r="${r}" fill="${fill}" stroke="${name === 'Moon' ? '#cc1236' : 'none'}" stroke-width="2.5"/>` + (name === 'Sun' ? `<text x="${X(p.az)}" y="${Y(p.alt) + 25}" text-anchor="middle" style="fill:#fff">Sun</text>` : '');
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Path of the moon across the sky on this day"><rect width="${W}" height="${H}" fill="${sky}"/>${drawSky.path}${body(m.sun, '#eeb480', 'Sun')}${body(m.moon, '#f1f3f4', 'Moon')}<rect y="${ground}" width="${W}" height="${H - ground}" fill="#16223f"/>${dirs}</svg>`;
   $('skysay').textContent = m.moon.alt > 0 ? `At ${clockText(S.ms)}: ${Math.round(m.moon.alt)}° up in the ${compass(m.moon.az)}${m.sun.alt > 0 ? ', in daylight' : ''}. The dashed line is its path today.` : `Below the horizon at ${clockText(S.ms)}. The dashed line is its path today.`;
 }
 
@@ -226,7 +182,7 @@ $('events').onclick = e => { const b = e.target.closest('button'); if (b) go(Mat
 
 // ---- Everything ----
 let queued = false, skySeen = true;       // the sky is only redrawn while it is on screen
-function draw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } }
+function draw() { if (!queued && !$('page').hidden) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } }
 function paint() {
   const l = local(), today = Date.UTC(l.year, l.month - 1, l.day);
   if (S.from === null || today < S.from || today >= S.from + S.days * DAY) S.from = today - Math.round(S.days * .25) * DAY;
@@ -346,7 +302,7 @@ function start(d) {
   const good = p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && typeof p.tz === 'string';
   if (d && good(d.place)) Object.assign(S, d); else if (good(saved)) { S.place = saved; S.chosen = true; }
   S.place ||= homeCity();
-  paint();
+  paint(); route();
   new IntersectionObserver(es => { skySeen = es[es.length - 1].isIntersecting; if (skySeen) draw(); }, { rootMargin: '150px' }).observe($('sky'));
   const resize = new ResizeObserver(draw); resize.observe($('disc')); resize.observe($('cycles'));
   // cities.txt: line 1 time zones, line 2 regions with short forms, then name|region|latitude|longitude|zone, largest first.
@@ -357,7 +313,45 @@ function start(d) {
     index = null; if (!S.chosen) { S.place = homeCity(); draw(); }
     if (!$('cities').hidden || $('city').dataset.typing) suggest(matches($('city').value));
   }).catch(() => {});
-  Promise.all([picture, S.chosen ? null : list]).then(() => requestAnimationFrame(() => requestAnimationFrame(Loading.ready)));
+  Promise.all([picture.ready, S.chosen ? null : list]).then(() => requestAnimationFrame(() => requestAnimationFrame(Loading.ready)));
 }
+// ---- Moon facts page ----
+const spin = { picture: null, angle: 0, last: 0, on: false };
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const LIGHT = [-.52, .3, .8], TURN = 120;        // light from the upper left; seconds for one full turn
+function spinFrame(now) {
+  if (!spin.on) return;
+  if (!still.matches) spin.angle -= Math.min(100, now - spin.last) / 1000 * 2 * Math.PI / TURN;
+  spin.last = now;
+  const c = Math.cos(spin.angle), s = Math.sin(spin.angle), toEye = [c, s, 0], right = [-s, c, 0], up = [0, 0, 1];
+  const size = Math.hypot(...LIGHT), toSun = [0, 1, 2].map(i => (LIGHT[0] * right[i] + LIGHT[1] * up[i] + LIGHT[2] * toEye[i]) / size);
+  spin.picture.draw({ toEye, right, up, toSun }, .97);
+  requestAnimationFrame(spinFrame);
+}
+function nextFact() {
+  const f = Facts.next(), box = $('fact');
+  $('fact-kind').textContent = f.kind; $('fact-text').textContent = f.text;
+  box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
+}
+let backTo = 0;
+function route() {
+  const facts = location.hash === '#moon-facts';
+  if (facts === spin.on) return;
+  spin.on = facts;
+  if (facts) { backTo = scrollY; stop(); }
+  $('facts').hidden = !facts; $('page').hidden = facts;
+  document.title = facts ? 'Moon facts' : 'Moon cycles';
+  scrollTo(0, facts ? 0 : backTo);
+  if (!facts) return draw();
+  if (!$('fact-text').textContent) nextFact();
+  if (!spin.picture) {
+    spin.picture = MoonPicture($('globe'), BACK);
+    spin.picture.ready.catch(() => {}).then(() => { $('globe').classList.add('in'); });
+  }
+  spin.last = performance.now(); requestAnimationFrame(spinFrame);
+}
+$('next').onclick = nextFact;
+addEventListener('hashchange', route);
+
 start();
 }

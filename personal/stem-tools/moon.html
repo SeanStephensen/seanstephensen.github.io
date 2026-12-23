@@ -7,23 +7,33 @@
 <link rel="apple-touch-icon" href="moon/apple-touch-icon.png">
 <link rel="manifest" href="moon/manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Moon">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15171a" media="(prefers-color-scheme: dark)">
-<meta name="description" content="See the moon from any place, date and time, with a graph for each of its cycles.">
+<meta name="theme-color" content="#051230">
+<meta name="description" content="See the moon from any place, date and time, with a graph for each of its cycles, plus 100 moon facts.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#15171a);--ink:light-dark(#1c1f23,#e8eaec);--soft:light-dark(#5b636c,#a3abb4);--line:light-dark(#d9dde1,#33383e);--field:light-dark(#fff,#1e2125);--accent:light-dark(#1f5f8b,#7fb4d9);--on:light-dark(#fff,#10202c);--mark:light-dark(#b3361f,#ff8a70);--plot:light-dark(#f4f5f6,#1c1f23);--day:light-dark(#cfe3f1,#5d7f97);--dusk:light-dark(#8199ad,#36495a);--night:light-dark(#2b3947,#0c1015);--up:light-dark(#fff6d2,#fff1bd)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Colors from Sanzo Wada, A Dictionary of Color Combinations.
+   No. 139: Deep Indigo #051230, Salvia Blue #97acc8, Neutral Gray #b6bfc1.
+   No. 232 shares the indigo and adds Pinkish Cinnamon #eeb480 (markers) and Carmine #cc1236 (the moon in the sky chart).
+   The rest are lighter or darker steps of these. One night look for light and dark mode. */
+:root{color-scheme:dark;--bg:#051230;--ink:#eef1f3;--soft:#b6bfc1;--line:#2a3a61;--field:#0d1c40;--accent:#97acc8;--on:#051230;--mark:#eeb480;--plot:#0d1c40;--day:#6b82a3;--dusk:#33466e;--night:#030a1d;--up:#f1f3f4}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
 [hidden]{display:none!important}
-#load{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#07080a;color:#e8eaec;padding:24px;text-align:center;cursor:pointer;animation:gone 0s 14s forwards}
-#load svg{width:min(56vw,38vh,300px);display:block;margin:0 auto 28px}.shade{fill:#07080a;opacity:.25}
-#load-kind{font-size:14px;color:#a3abb4;margin:0 auto 4px}#load-fact{font-size:19px;line-height:1.45;max-width:32ch;min-height:5.8em;margin:0 auto;text-wrap:balance}
-#load button{background:none;border-color:#3a4047;color:#c5cbd1;margin-top:10px}#load.out{opacity:0;pointer-events:none;transition:opacity .4s}
+#load{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#051230;color:#eef1f3;padding:24px;text-align:center;cursor:pointer;animation:gone 0s 14s forwards}
+#load svg{width:min(56vw,38vh,300px);display:block;margin:0 auto 28px}.shade{fill:#051230;opacity:.25}
+#load-kind{font-size:14px;color:#b6bfc1;margin:0 auto 4px}#load-fact{font-size:19px;line-height:1.45;max-width:32ch;min-height:5.8em;margin:0 auto;text-wrap:balance}
+#load button{background:none;border-color:#2a3a61;color:#b6bfc1;margin-top:10px}#load.out{opacity:0;pointer-events:none;transition:opacity .4s}
 @keyframes gone{to{visibility:hidden}}@media(prefers-reduced-motion:reduce){#load.out{transition:none}}
+#facts{min-height:100vh;min-height:100svh;display:grid;grid-template-rows:auto 1fr;padding:0 max(16px,2.5vw) 32px;text-align:center}
+#facts nav{text-align:left}#facts nav a{display:inline-block;padding:14px 0}#facts h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+#facts>div{align-self:center}#next{display:block;width:min(74vw,46vh,420px);aspect-ratio:1;margin:0 auto;padding:0;border:0;border-radius:50%;background:none}
+#globe{display:block;width:100%;height:100%;opacity:0;transition:opacity .5s}#globe.in{opacity:1}
+#hint{font-size:14px;color:var(--soft);margin:14px auto 26px}#fact{min-height:9.5em}#fact.in{animation:rise .35s ease-out}
+#fact-kind{font-size:14px;color:var(--mark);margin:0 auto 4px}#fact-text{font-size:20px;line-height:1.45;max-width:34ch;margin:0 auto;text-wrap:balance}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}@media(prefers-reduced-motion:reduce){#fact.in{animation:none}#globe{transition:none}}
 .cityrow{display:flex;gap:8px}.cityrow button{flex:none}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,2.5vw)}
+a{color:var(--accent);text-underline-offset:3px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px}.top a{padding:12px 0}
 h1{font-size:28px;line-height:1.15;margin:22px 0 14px;font-weight:600}
 h2{font-size:20px;line-height:1.25;margin:0 0 4px;font-weight:600}
 p{margin:0;max-width:68ch}.soft{color:var(--soft);font-size:14px}
@@ -37,10 +47,10 @@ button[aria-pressed=true],button.main{background:var(--accent);border-color:var(
 #cities li{padding:11px 10px;cursor:pointer;line-height:1.35}#cities li+li{border-top:1px solid var(--line)}#cities li[aria-selected=true]{background:var(--accent);color:var(--on)}
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:12px}
 .bar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:10px}
-.bar input{width:auto}#mini{display:none;width:44px;height:44px;background:#07080a;border-radius:5px}
+.bar input{width:auto}#mini{display:none;width:44px;height:44px;background:#051230;border-radius:5px}
 .group{display:flex}.group button{border-radius:0;margin-left:-1px}.group button:first-child{border-radius:5px 0 0 5px;margin:0}.group button:last-child{border-radius:0 5px 5px 0}
 main.wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;padding-block:20px 36px}
-#disc{position:relative;background:#07080a;border-radius:6px;overflow:hidden;aspect-ratio:1}
+#disc{position:relative;background:#051230;border-radius:6px;overflow:hidden;aspect-ratio:1}
 #disc canvas,#disc svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #disc text{font-size:13px;fill:#fff;paint-order:stroke;stroke:#000c;stroke-width:3px;stroke-linejoin:round}
 #say{font-size:18px;margin:12px 0 10px}
@@ -88,8 +98,8 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
 </div></div>
 <div id="page">
 <div class="wrap">
-  <p style="margin-top:16px"><a href="./" style="color:var(--accent)">STEM Tools</a></p>
-  <h1 style="margin-top:8px">Moon cycles</h1>
+  <p style="margin:10px 0 -14px"><a href="./" style="display:inline-block;padding:10px 0">STEM Tools</a></p>
+  <div class="top"><h1>Moon cycles</h1><a href="#moon-facts">Moon facts</a></div>
   <div class="place">
     <div><label for="city">City or town</label><div class="cityrow"><input id="city" type="text" role="combobox" aria-expanded="false" aria-controls="cities" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Type a city or town"><button id="gps" type="button" hidden>Use my location</button></div><ul id="cities" role="listbox" aria-label="Matching cities" hidden></ul></div>
     <div><label for="lat">Latitude</label><input id="lat" type="number" min="-90" max="90" step="any"></div>
@@ -139,13 +149,22 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
   </div>
   </section>
   <section><h2>Coming up</h2><p class="soft">From the chosen date, in local time there. Pick one to jump to it.</p><ul id="events"></ul></section>
-</div><div class="wrap"><p class="soft" style="margin-top:22px">Distances are center to center. Shadows on the moon are strengthened a little so craters are easier to see. When you type coordinates, the time zone comes from the nearest listed city. Moon map: NASA Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data. Feature positions: IAU and USGS. City list: GeoNames (CC BY 4.0). Calculations: Astronomy Engine by Don Cross.</p></div></div>
+</div><div class="wrap"><p class="soft" style="margin-top:22px">Distances are center to center. Shadows on the moon are strengthened a little so craters are easier to see. When you type coordinates, the time zone comes from the nearest listed city. Moon map: NASA Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data. Feature positions: IAU and USGS. City list: GeoNames (CC BY 4.0). Colors: Sanzo Wada, A Dictionary of Color Combinations, nos. 139 and 232. Calculations: Astronomy Engine by Don Cross.</p></div></div>
 
 </div>
+<div id="facts" hidden>
+  <nav><a href="#moon-cycles">Back to Moon cycles</a></nav>
+  <div><h1>Moon facts</h1>
+    <button id="next" type="button" aria-label="Next moon fact"><canvas id="globe"></canvas></button>
+    <p id="hint">Tap moon for next fact</p>
+    <div id="fact" role="status"><p id="fact-kind"></p><p id="fact-text"></p></div></div>
+</div>
+<script src="moon/facts.js"></script>
 <script src="moon/loading.js"></script>
 <script src="moon/astronomy.js"></script>
 <script src="moon/features.js"></script>
 <script src="moon/moon.js"></script>
+<script src="moon/moonpicture.js"></script>
 <script src="moon/page.js"></script>
 </body>
 </html>
