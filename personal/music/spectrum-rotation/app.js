@@ -1,0 +1,229 @@
+{
+const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), D = Math.PI / 180;
+const store = { get() { try { return JSON.parse(localStorage.getItem('spectrum-rotation-v1')) || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem('spectrum-rotation-v1', JSON.stringify(v)); } catch {} } };
+const AXES = [
+  { k: 'ax', name: 'Frequency axis', note: 'Tips it over, top to bottom' },
+  { k: 'ay', name: 'Amplitude axis', note: 'Swings it round, left to right' },
+  { k: 'az', name: 'In the page', note: 'Spins it like a pinwheel' }
+];
+const hzText = v => v >= 1000 ? (v / 1000).toFixed(v < 10000 ? 2 : 1) + ' kHz' : Math.round(v) + ' Hz';
+const SETTINGS = [
+  { k: 'scale', name: 'Frequency spacing', opts: { log: 'Musical (octaves)', lin: 'Even in Hz' }, note: 'What mirroring means: flipped intervals, or flipped Hz.' },
+  { k: 'amp', name: 'Amplitude spacing', opts: { db: 'Decibels', lin: 'Plain amplitude' } },
+  { k: 'lo', name: 'Lowest frequency', min: 20, max: 1000, log: 1, text: hzText },
+  { k: 'hi', name: 'Highest frequency', min: 2000, max: 20000, log: 1, text: hzText },
+  { k: 'floor', name: 'Quietest level shown', min: -120, max: -40, step: 1, text: v => v + ' dB', need: p => p.amp === 'db' },
+  { k: 'pivot', name: 'Frequency it turns about', opts: { track: 'Average of the sound, live', middle: 'Middle of the range', fixed: 'One you choose' }, note: 'The amplitude it turns about is always the live average.' },
+  { k: 'glide', name: 'How slowly the average moves', min: 0, max: 3, step: 0.05, text: v => v.toFixed(2) + ' s', need: p => p.pivot === 'track' },
+  { k: 'pivotHz', name: 'Chosen frequency', min: 40, max: 12000, log: 1, text: hzText, need: p => p.pivot === 'fixed' },
+  { k: 'fit', name: 'When it leaves the range', opts: { rescale: 'Shrink and slide to fit', cut: 'Cut off what leaves' } },
+  { k: 'overlap', name: 'Two amplitudes at one frequency', opts: { high: 'Take the higher', low: 'Take the lower', mean: 'Take the average' } },
+  { k: 'shape', name: 'Page shape', min: 0.5, max: 4, step: 0.1, text: v => v.toFixed(1) + ' × wider than tall', note: 'Changes the sound only when turning in the page.' },
+  { k: 'phase', name: 'Phase', opts: { auto: 'Automatic', source: 'Always the source’s', random: 'Always random' } },
+  { k: 'match', name: 'Loudness', opts: { true: 'Match the source', false: 'Exactly as drawn' }, bool: 1 },
+  ...AXES.map(a => ({ k: 's' + a.k, name: `Spin time, ${a.name.toLowerCase()}`, min: 2, max: 120, log: 1, text: v => Math.round(v) + ' s a turn', page: 1 }))
+];
+const TRACES = [
+  { k: 'src', name: 'Source', color: '#7d8f82', dash: [2, 4], width: 1.3 },
+  { k: 'turned', name: 'Rotated, true size', color: '#e0a860', dash: [9, 6], width: 1.6 },
+  { k: 'fitted', name: 'Rescaled to fit', color: '#9cc4da', dash: [2, 5], width: 2 },
+  { k: 'out', name: 'Output', color: '#a9e0b2', dash: [], width: 1.7 }
+];
+const FRESH = { ...ROTATION_DEFAULTS, sax: 16, say: 16, saz: 24 };
+const p = { ...FRESH }, saved = store.get();
+for (const s of SETTINGS) { const v = saved[s.k]; if (s.bool ? typeof v === 'boolean' : s.opts ? v in s.opts : Number.isFinite(v)) p[s.k] = s.opts ? v : clamp(v, s.min, s.max); }
+p.ax = 35; // open part-way, so every line can be told apart
+const spin = { ax: false, ay: false, az: false }, show = { src: true, turned: true, fitted: true, out: true };
+let ctx = null, node = null, amp = null, meter = null, player = null, quiet = null, playing = false, busy = false, startedAt = 0, buffer = null, custom = null, view = null, needle = 0, cam = -28;
+const RATE = 44100, made = {}, example = (id, rate) => made[id + rate] ||= EXAMPLES.find(e => e.id === id).make(rate);
+
+// While stopped, the page runs one still moment through the same engine, so the screens are always true.
+let still = null;
+function freshStill() {
+  const x = custom ? custom.getChannelData(0) : example($('source').value, RATE), rate = custom ? custom.sampleRate : RATE;
+  still = new SpectrumRotator(rate); still.set(engineParams()); const h = still.hop, a = new Float32Array(h), o = new Float32Array(h), at = Math.min(Math.floor(rate * 1.1), Math.max(0, x.length - 8 * h));
+  for (let i = 0; i < 8; i++) { for (let j = 0; j < h; j++) a[j] = x[(at + i * h + j) % x.length]; still.process(a, o); }
+  view = still.view();
+}
+function engineParams() { const q = { ...p }; for (const a of AXES) delete q['s' + a.k]; return q; }
+let last = '';
+function send() {
+  const q = engineParams(), now = JSON.stringify(q); if (now === last) return; last = now;
+  if (node && playing) node.port.postMessage(q); else if (still) { still.set(q); still.place(); still.draw(); view = still.view(); }
+}
+
+function warn(t) { $('warn').textContent = t || ''; $('warn').hidden = !t; }
+// Call from a tap. iPhones silence page sound when the ringer is off unless the page counts as media playback.
+function wake() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  if (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+    if (!quiet) {
+      const n = 8000, b = new DataView(new ArrayBuffer(44 + n)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+      w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+      quiet = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); quiet.loop = true; quiet.setAttribute('playsinline', '');
+    }
+    quiet.play().catch(() => {});
+  }
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
+  return ctx.resume();
+}
+let setup = null;
+const build = () => setup ||= (async () => {
+  if (!ctx.audioWorklet) throw new Error('This browser is too old to run the sound engine.');
+  const dir = 'spectrum-rotation/'; await ctx.audioWorklet.addModule(dir + 'engine.js'); await ctx.audioWorklet.addModule(dir + 'worklet.js');
+  node = new AudioWorkletNode(ctx, 'spectrum-rotation', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' });
+  node.port.onmessage = e => { if (playing) view = e.data; };
+  amp = ctx.createGain(); amp.gain.value = 0; meter = ctx.createAnalyser(); meter.fftSize = 2048;
+  node.connect(amp); amp.connect(meter); meter.connect(ctx.destination);
+})().catch(e => { setup = null; throw e; });
+function feed() { // start the chosen sound from its beginning
+  if (player) { player.stop(); player.disconnect(); }
+  if (custom) buffer = custom; else { const x = example($('source').value, ctx.sampleRate); buffer = ctx.createBuffer(1, x.length, ctx.sampleRate); buffer.copyToChannel(x, 0); }
+  player = ctx.createBufferSource(); player.buffer = buffer; player.loop = true; player.connect(node); player.start();
+}
+async function play() {
+  if (busy) return; busy = true; warn();
+  try { const up = wake(); await build(); await up; feed(); playing = true; last = ''; send(); level(); }
+  catch (e) { playing = false; warn('The sound could not start. ' + (e && e.message || '')); }
+  busy = false; buttons();
+}
+function stop() { playing = false; level(); if (player) { const s = player; player = null; s.stop(ctx.currentTime + 0.1); } if (quiet) quiet.pause(); p.freeze = false; last = ''; freshStill(); buttons(); }
+function level() { if (amp) amp.gain.setTargetAtTime(playing ? $('vol').value ** 2 * 1.2 : 0, ctx.currentTime, 0.03); }
+function buttons() {
+  $('power').setAttribute('aria-pressed', playing); $('power').textContent = playing ? 'Stop' : 'Play';
+  $('hold').setAttribute('aria-pressed', p.freeze); $('hold').disabled = !playing; $('dry').setAttribute('aria-pressed', p.bypass);
+}
+
+// Controls
+$('source').append(...EXAMPLES.map(e => new Option(e.name, e.id)));
+$('source').onchange = () => { custom = null; $('fname').textContent = 'Use your own file'; $('source').options.length > EXAMPLES.length && $('source').lastChild.remove(); p.freeze = false; if (playing) feed(); else freshStill(); buttons(); };
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; warn(); $('fname').textContent = 'Opening…';
+  try {
+    wake().catch(() => {}); const b = await ctx.decodeAudioData(await f.arrayBuffer()), m = ctx.createBuffer(1, b.length, b.sampleRate), x = m.getChannelData(0);
+    for (let c = 0; c < b.numberOfChannels; c++) { const y = b.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] += y[i] / b.numberOfChannels; }
+    custom = m; if ($('source').options.length > EXAMPLES.length) $('source').lastChild.remove(); $('source').append(new Option(f.name, 'own', true, true)); $('fname').textContent = 'Change file'; p.freeze = false; if (playing) feed(); else freshStill(); buttons();
+  } catch { warn('That file could not be read as audio. MP3, WAV and M4A usually work.'); $('fname').textContent = 'Use your own file'; }
+};
+$('power').onclick = () => playing ? stop() : play();
+$('hold').onclick = () => { p.freeze = !p.freeze; buttons(); };
+$('dry').onclick = () => { p.bypass = !p.bypass; buttons(); };
+$('zero').onclick = () => { for (const a of AXES) { p[a.k] = 0; spin[a.k] = false; } };
+$('vol').oninput = level;
+$('traces').append(...TRACES.map(t => {
+  const b = document.createElement('button'); b.className = 'tr'; b.id = 'trace-' + t.k; b.setAttribute('aria-pressed', true);
+  b.innerHTML = `<svg width="38" height="16"><path d="M3 8H35" stroke="${t.color}" stroke-width="${t.width + 0.6}" stroke-dasharray="${t.dash}"/></svg>${t.name}`;
+  b.onclick = () => { show[t.k] = !show[t.k]; b.setAttribute('aria-pressed', show[t.k]); }; return b;
+}));
+
+const point = (deg, r) => [(80 + r * Math.sin(deg * D)).toFixed(1), (80 - r * Math.cos(deg * D)).toFixed(1)];
+for (const a of AXES) {
+  const box = document.createElement('div'); box.className = 'turn';
+  const ticks = Array.from({ length: 36 }, (_, i) => { const m = i % 9 === 0; return m ? '' : `<path d="M${point(i * 10, 58)}L${point(i * 10, i % 3 ? 62 : 65)}" stroke="#77786f" stroke-width="1"/>`; }).join('');
+  box.innerHTML = `<h3 id="h-${a.k}">${a.name}</h3><p>${a.note}</p>
+<svg class="dial" viewBox="-8 -4 176 168" id="${a.k}" role="slider" tabindex="0" aria-labelledby="h-${a.k}" aria-valuemin="0" aria-valuemax="360">
+<g fill="none">${ticks}</g>${[0, 90, 180, 270].map(d => { const [x, y] = point(d, 68); return `<text data-d="${d}" x="${x}" y="${+y + 5}" text-anchor="middle">${d}</text>`; }).join('')}
+<g class="turning"><circle cx="80" cy="80" r="50" fill="#1b1c1a" stroke="#55564f"/><circle cx="80" cy="80" r="37" fill="#30312e"/><path d="M80 34V58" stroke="#f3f0e8" stroke-width="3" stroke-linecap="round"/></g></svg><output id="o-${a.k}"></output><button class="lamp" id="spin-${a.k}" aria-pressed="false">Spin</button>`;
+  $('turns').append(box);
+  const dial = $(a.k); let from = 0, grab = false;
+  const angle = e => { const r = dial.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) / D; };
+  dial.onpointerdown = e => { if (e.target.dataset.d) { spin[a.k] = false; p[a.k] = +e.target.dataset.d; return; } grab = true; spin[a.k] = false; from = angle(e); dial.setPointerCapture(e.pointerId); };
+  dial.onpointermove = e => { if (!grab) return; const n = angle(e), d = ((n - from + 540) % 360) - 180; from = n; p[a.k] = (p[a.k] + d + 360) % 360; };
+  dial.onpointerup = dial.onpointercancel = () => { if (!grab) return; grab = false; const q = Math.round(p[a.k] / 90) * 90; if (Math.abs(q - p[a.k]) < 2.5) p[a.k] = q % 360; }; // settles on the quarter marks
+  dial.onkeydown = e => { const s = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key]; if (s) p[a.k] = (Math.round(p[a.k]) + s + 360) % 360; else if (e.key === 'Home') p[a.k] = 0; else return; spin[a.k] = false; e.preventDefault(); };
+  $('spin-' + a.k).onclick = () => { spin[a.k] = !spin[a.k]; };
+}
+
+function settings() {
+  $('set').replaceChildren(...SETTINGS.filter(s => !s.need || s.need(p)).map(s => {
+    const l = document.createElement('label'), top = document.createElement('span'), val = document.createElement('b'); top.append(s.name, val); l.append(top); let c;
+    if (s.opts) { c = document.createElement('select'); c.append(...Object.entries(s.opts).map(([v, t]) => new Option(t, v))); c.value = String(p[s.k]); c.onchange = () => { p[s.k] = s.bool ? c.value === 'true' : c.value; keep(); settings(); $('set-' + s.k).focus(); }; }
+    else {
+      c = document.createElement('input'); c.type = 'range'; const to = v => s.log ? Math.log(v / s.min) / Math.log(s.max / s.min) * 200 : v, back = v => s.log ? s.min * (s.max / s.min) ** (v / 200) : v;
+      c.min = s.log ? 0 : s.min; c.max = s.log ? 200 : s.max; c.step = s.log ? 1 : s.step; c.value = to(p[s.k]); val.textContent = c.ariaValueText = s.text(p[s.k]);
+      c.oninput = () => { p[s.k] = back(+c.value); val.textContent = c.ariaValueText = s.text(p[s.k]); keep(); };
+    }
+    c.id = 'set-' + s.k; l.append(c); if (s.note) { const n = document.createElement('small'); n.textContent = s.note; l.append(n); } return l;
+  }));
+}
+function keep() { store.set(Object.fromEntries(SETTINGS.map(s => [s.k, p[s.k]]))); }
+$('reset').onclick = () => { for (const s of SETTINGS) p[s.k] = FRESH[s.k]; keep(); settings(); };
+
+// Screens
+const flat = $('flat'), deep = $('deep'), size = c => { const r = Math.min(2, devicePixelRatio || 1), w = Math.round(c.clientWidth * r), h = Math.round(c.clientHeight * r); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); return [g, w / r, h / r]; };
+function beam(g, pts, t, fade = 1) { // a dim wide pass under a bright thin one, like light spreading in the glass
+  if (pts.length < 1) return; g.beginPath(); let pen = false; for (const q of pts) { if (!q) { pen = false; continue; } pen ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); pen = true; }
+  g.lineJoin = 'round'; g.lineCap = 'butt'; g.strokeStyle = t.color; g.setLineDash(t.dash);
+  if (!t.dash.length) { g.globalAlpha = 0.1 * fade; g.lineWidth = t.width * 3; g.stroke(); } g.globalAlpha = fade; g.lineWidth = t.width; g.stroke(); g.globalAlpha = 1; g.setLineDash([]);
+}
+let box = null; const T = Object.fromEntries(TRACES.map(t => [t.k, t]));
+function hzMarks() { const m = p.scale === 'log' ? [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000] : Array.from({ length: 10 }, (_, i) => (i + 1) * (p.hi > 8000 ? 2000 : 500)); return m.filter(f => f >= p.lo && f <= p.hi); }
+const toU = f => p.scale === 'log' ? Math.log(f / p.lo) / Math.log(p.hi / p.lo) : (f - p.lo) / (p.hi - p.lo);
+function drawFlat(M) {
+  const [g, W, H] = size(flat), s = p.shape, wide = show.turned && !p.bypass && (p.az !== 0 || spin.az);
+  // Turning in the page needs room around the output range, and equal scales so the shape stays rigid.
+  let goal; if (wide) { const hh = s * 0.5 + 0.08, hw = hh * W / H; goal = [0.5 - Math.max(hw / s, 0.56), 0.5 + Math.max(hw / s, 0.56), 0.5 - hh, 0.5 + hh]; } else { const under = show.turned && !p.bypass && Math.cos(p.ax * D) < 0; goal = [-34 / W, 1 + 14 / W, under ? -0.6 : -24 / H, 1.03]; }
+  box = box && !calm ? box.map((v, i) => v + (goal[i] - v) * 0.14) : goal;
+  const X = u => (u - box[0]) / (box[1] - box[0]) * W, Y = y => H - (y - box[2]) / (box[3] - box[2]) * H;
+  g.fillStyle = '#0b130e'; g.globalAlpha = playing && !calm ? 0.6 : 1; g.fillRect(0, 0, W, H); g.globalAlpha = 1; // part-clearing leaves a short afterglow
+  g.fillStyle = '#101c14'; g.fillRect(X(0), Y(1), X(1) - X(0), Y(0) - Y(1));
+  g.strokeStyle = '#26382c'; g.lineWidth = 1; g.fillStyle = '#93a898'; g.font = '13px system-ui,sans-serif'; g.beginPath();
+  let used = -99; g.textAlign = 'center'; for (const f of hzMarks()) { const x = X(toU(f)); g.moveTo(x, Y(0)); g.lineTo(x, Y(1)); if (x - used > 34 && x > 12 && x < W - 12) { g.fillText(f >= 1000 ? f / 1000 + 'k' : f, x, Math.min(H - 5, Y(0) + 15)); used = x; } }
+  g.textAlign = 'right'; const db = p.amp === 'db', step = p.floor < -70 ? 20 : 10; if (db) for (let d = 0; d > p.floor; d -= step) { const y = Y(1 - d / p.floor); g.moveTo(X(0), y); g.lineTo(X(1), y); if (Y(0) - Y(1) > 130 || d % 40 === 0) g.fillText(d, Math.max(26, X(0) - 5), y + (d ? 4 : 11)); } else for (let i = 1; i < 5; i++) { g.moveTo(X(0), Y(i / 5)); g.lineTo(X(1), Y(i / 5)); }
+  g.stroke(); g.strokeStyle = '#4b6a55'; g.strokeRect(X(0), Y(1), X(1) - X(0), Y(0) - Y(1));
+  const { curve: c, heard, pu, mean, sx, ox, sy, oy } = view, A = [], B = [], C = [], O = [], n = heard.length;
+  for (let i = 0; i < c.length; i += 2) { const dx = c[i] - pu, dy = c[i + 1] - mean, u = pu + M.a * dx + M.b * dy / s, y = mean + M.c * dx * s + M.d * dy; A.push([X(c[i]), Y(c[i + 1])]); B.push([X(u), Y(y)]); C.push([X(u * sx + ox), Y(y * sy + oy)]); }
+  let spike = 0; for (let i = 0; i < n; i++) if (heard[i] >= 0) spike++;
+  if (spike < 3) for (let i = 0; i < n; i++) { if (heard[i] >= 0) { const x = X((i + 0.5) / n); O.push([x, Y(0)], [x, Y(heard[i])]); } } else for (let i = 0; i < n; i++) O.push(heard[i] < 0 ? null : [X((i + 0.5) / n), Y(heard[i])]);
+  if (show.src) beam(g, A, T.src, 0.8); if (show.turned) beam(g, B, T.turned); if (show.fitted) beam(g, C, T.fitted); if (show.out) beam(g, O, T.out);
+  g.strokeStyle = '#f3f0e8'; g.lineWidth = 1.2; const x = X(pu), y = Y(mean); g.beginPath(); g.moveTo(x - 7, y); g.lineTo(x + 7, y); g.moveTo(x, y - 7); g.lineTo(x, y + 7); g.stroke();
+}
+function drawDeep(M) {
+  const [g, W, H] = size(deep), s = p.shape, cy = Math.cos(cam * D), sy = Math.sin(cam * D), tilt = 0.3, reach = Math.max(s * 0.62, 0.75), k = Math.min(W / (2 * reach + 0.25), H / 1.75);
+  // x across, y up, z toward the observer, seen from a little to one side and above
+  const P = (x, y, z) => { x -= s / 2; y -= 0.5; const a = x * cy + z * sy, d = z * cy - x * sy; return [W / 2 + a * k, H / 2 - (y * Math.cos(tilt) - d * Math.sin(tilt)) * k]; };
+  g.fillStyle = '#0b130e'; g.fillRect(0, 0, W, H);
+  const path = (q, close) => { g.beginPath(); q.forEach((v, i) => i ? g.lineTo(...v) : g.moveTo(...v)); if (close) g.closePath(); };
+  path([P(0, 0, 0), P(s, 0, 0), P(s, 1, 0), P(0, 1, 0)], true); g.fillStyle = '#16261b99'; g.fill(); g.strokeStyle = '#4b6a55'; g.lineWidth = 1; g.stroke();
+  const { curve: c, pu, mean } = view, a = [], ghost = [], fall = [];
+  for (let i = 0; i < c.length; i += 2) {
+    const dx = (c[i] - pu) * s, dy = c[i + 1] - mean, x = pu * s + M.a * dx + M.b * dy, y = mean + M.c * dx + M.d * dy, z = M.e * dx + M.f * dy;
+    a.push(P(x, y, z)); ghost.push(P(x, y, 0)); if (i % 12 === 0) fall.push([P(x, y, z), P(x, y, 0)]);
+  }
+  g.strokeStyle = '#e0a86044'; g.beginPath(); for (const [u, v] of fall) { g.moveTo(...u); g.lineTo(...v); } g.stroke();
+  g.strokeStyle = '#f3f0e8aa'; g.setLineDash([3, 5]); g.beginPath();
+  const on = k => p[k] !== 0 || spin[k], none = !AXES.some(q => on(q.k)), line = (u, v) => { g.moveTo(...u); g.lineTo(...v); };
+  if (on('ax') || none) line(P(-0.1, mean, 0), P(s + 0.1, mean, 0)); if (on('ay') || none) line(P(pu * s, -0.12, 0), P(pu * s, 1.12, 0)); if (on('az') || none) line(P(pu * s, mean, -0.6), P(pu * s, mean, 0.6)); g.stroke(); g.setLineDash([]);
+  if (show.turned) beam(g, ghost, T.turned, 0.6); beam(g, a, { ...T.out, width: 1.3 });
+}
+let hold = null; deep.onpointerdown = e => { hold = [e.clientX, cam]; deep.setPointerCapture(e.pointerId); }; deep.onpointermove = e => { if (hold) cam = clamp(hold[1] + (e.clientX - hold[0]) * 0.4, -85, 85); }; deep.onpointerup = deep.onpointercancel = () => { hold = null; };
+
+function describe() {
+  if (p.bypass) return 'The original sound, no rotation.';
+  const at = (a, t, w = 4) => Math.abs(((p[a] - t + 540) % 360) - 180) < w, side = (a, w) => at(a, 90, w) || at(a, 270, w), pivot = hzText(view.pivotHz), avg = 'Turning about ' + pivot;
+  if (side('ay', 1)) return p.az === 0 ? `Edge on. Only one frequency is left: a sine wave at ${pivot}${p.pivot === 'track' ? ', following the average of the sound' : ''}.` : `Edge on, then tilted. ${avg}.`;
+  if (side('ax', 2) && p.az === 0) return 'Flat line. Every frequency is equally loud: white noise.';
+  if (AXES.every(a => at(a.k, 0, 0.5))) return `The original sound. Average frequency ${pivot}.`;
+  if (at('ax', 180) && at('ay', 0) && at('az', 0)) return 'Upside down. Loud frequencies are now quiet, and quiet ones loud.';
+  if (at('ay', 180) && at('ax', 0) && at('az', 0)) return `Mirrored. Low and high frequencies have swapped sides of ${pivot}.`;
+  if (at('az', 180) && at('ax', 0) && at('ay', 0)) return 'Half a turn: upside down and mirrored together.';
+  return `${avg}.${view.sx < 0.98 || view.sy < 0.98 ? ` Rescaled to ${Math.round(view.sx * 100)}% wide and ${Math.round(view.sy * 100)}% tall to stay in range.` : ''}`;
+}
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let then = 0, said = 0; const buf = new Uint8Array(2048);
+function frame(t) {
+  const dt = Math.min(0.1, (t - then) / 1000); then = t;
+  for (const a of AXES) {
+    if (spin[a.k]) p[a.k] = (p[a.k] + 360 * dt / p['s' + a.k]) % 360;
+    const v = Math.round(p[a.k]) % 360; $(a.k).querySelector('.turning').setAttribute('transform', `rotate(${p[a.k].toFixed(1)} 80 80)`);
+    if ($('o-' + a.k).textContent !== v + '°') { $('o-' + a.k).textContent = v + '°'; $(a.k).setAttribute('aria-valuenow', v); $(a.k).setAttribute('aria-valuetext', v + ' degrees'); }
+    $('spin-' + a.k).setAttribute('aria-pressed', spin[a.k]);
+  }
+  send(); const M = p.bypass ? rotationMatrix(0, 0, 0) : rotationMatrix(p.ax, p.ay, p.az); drawFlat(M); drawDeep(M);
+  let db = -60; if (playing && meter) { meter.getByteTimeDomainData(buf); let s = 0; for (const x of buf) s += (x - 128) ** 2; db = 20 * Math.log10(Math.sqrt(s / buf.length) / 128 * 1.414 + 1e-4); }
+  needle += (clamp((db + 40) / 40, 0, 1) - needle) * Math.min(1, dt * 9); $('needle').style.transform = `scaleX(${needle.toFixed(3)})`;
+  if (t - said > 200) { said = t; const d = describe(); if ($('say').textContent !== d) $('say').textContent = d; }
+  requestAnimationFrame(frame);
+}
+settings(); freshStill(); buttons(); requestAnimationFrame(t => { then = t; frame(t); });
+}

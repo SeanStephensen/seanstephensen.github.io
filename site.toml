@@ -66,6 +66,11 @@ intro = ""
 # url = "https://..."
 
 [[pages.items]]
+title = "Spectrum rotation"
+desc = "Turn the spectrum of a sound in three dimensions and hear the shape you see. Tip it over until it becomes white noise, swing it round until one sine wave is left, or spin it like a pinwheel. Comes with example sounds, or use your own file."
+url = "spectrum-rotation.html"
+
+[[pages.items]]
 title = "Virtual performers"
 desc = "A generative instrument that runs in the browser. A group of performers each sing a tone, hear only some of the others, and adjust their pitch by a rule. Pick a starting scene, turn the sound on, and change anything."
 url = "virtual-performers.html"
