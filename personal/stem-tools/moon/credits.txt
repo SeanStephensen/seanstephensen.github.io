@@ -1,0 +1,7 @@
+Outside material used by the moon tool
+
+Moon color and height maps: NASA Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data
+Feature positions and sizes: IAU/USGS Gazetteer of Planetary Nomenclature
+Cities: GeoNames, geonames.org, CC BY 4.0 (creativecommons.org/licenses/by/4.0), shortened and reformatted
+Calculations: Astronomy Engine by Don Cross, MIT license, notice in astronomy.js
+Colors: Sanzo Wada, A Dictionary of Color Combinations, nos. 139 and 232, hex values from mattdesl/dictionary-of-colour-combinations (MIT license)
