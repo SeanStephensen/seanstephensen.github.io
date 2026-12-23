@@ -1,4 +1,4 @@
-const VERSION = '3'; // must match data-version in the page
+const VERSION = '4'; // must match data-version in the page
 // A saved copy of an older page can meet this newer script. Then fetch the matching page, once.
 if (document.documentElement.dataset.version !== VERSION && !location.search.includes('fresh=' + VERSION)) location.replace(location.pathname + '?fresh=' + VERSION);
 else {
@@ -44,8 +44,9 @@ const RATE = 44100, made = {}, example = (id, rate) => made[id + rate] ||= EXAMP
 let still = null;
 function freshStill() {
   const x = custom ? custom.getChannelData(0) : example($('source').value, RATE), rate = custom ? custom.sampleRate : RATE;
-  still = new SpectrumRotator(rate); still.set(engineParams()); const h = still.hop, a = new Float32Array(h), o = new Float32Array(h), at = Math.min(Math.floor(rate * 1.1), Math.max(0, x.length - 8 * h));
+  still = new SpectrumRotator(rate); still.set({ ...engineParams(), glide: 0 }); const h = still.hop, a = new Float32Array(h), o = new Float32Array(h), at = Math.min(Math.floor(rate * 1.1), Math.max(0, x.length - 8 * h));
   for (let i = 0; i < 8; i++) { for (let j = 0; j < h; j++) a[j] = x[(at + i * h + j) % x.length]; still.process(a, o); }
+  still.set(engineParams());
   view = still.view();
 }
 function engineParams() { const q = { ...p }; for (const a of AXES) delete q['s' + a.k]; return q; }
@@ -76,7 +77,7 @@ const build = () => setup ||= (async () => {
   if (!ctx.audioWorklet) throw new Error('This browser is too old to run the sound engine.');
   const dir = 'spectrum-rotation/'; await ctx.audioWorklet.addModule(dir + 'engine.js?v=' + VERSION); await ctx.audioWorklet.addModule(dir + 'worklet.js?v=' + VERSION);
   node = new AudioWorkletNode(ctx, 'spectrum-rotation', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' });
-  node.port.onmessage = e => { if (playing) view = e.data; };
+  node.port.onmessage = e => { if (playing) view = e.data; if (take && e.data.sound) { take.push(Wav.short(e.data.sound)); if (take.length * e.data.sound.length > LONGEST * ctx.sampleRate) finish(); } };
   amp = ctx.createGain(); amp.gain.value = 0; meter = ctx.createAnalyser(); meter.fftSize = 2048;
   node.connect(amp); amp.connect(meter); meter.connect(ctx.destination);
 })().catch(e => { setup = null; throw e; });
@@ -91,10 +92,31 @@ async function play() {
   catch (e) { playing = false; warn('The sound could not start. ' + (e && e.message || '')); }
   busy = false; buttons();
 }
-function stop() { playing = false; level(); if (player) { const s = player; player = null; s.stop(ctx.currentTime + 0.1); } if (quiet) quiet.pause(); p.freeze = false; last = ''; freshStill(); buttons(); }
+function stop() { finish(); playing = false; level(); if (player) { const s = player; player = null; s.stop(ctx.currentTime + 0.1); } if (quiet) quiet.pause(); p.freeze = false; last = ''; freshStill(); buttons(); }
+// Saving: record what is heard, or run the whole sound through at once.
+const LONGEST = 600; let take = null, working = false, halt = false, url = null; // recordings stop by themselves after ten minutes
+const fileName = () => ($('source').selectedOptions[0].text.replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'sound') + ' rotated.wav';
+function offer(parts, rate) {
+  if (!parts || !parts.length) return; const f = Wav.file(parts, rate, fileName()), share = $('share'); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f);
+  $('result').hidden = false; $('listen').src = url; $('download').href = url; $('download').download = f.name; $('size').textContent = `${f.name}, ${f.size < 1e6 ? Math.ceil(f.size / 1000) + ' KB' : (f.size / 1e6).toFixed(1) + ' MB'}`;
+  let can = false; try { can = !!navigator.canShare && navigator.canShare({ files: [f] }); } catch {}
+  share.hidden = !can; share.onclick = () => navigator.share({ files: [f] }).catch(e => { if (e.name !== 'AbortError') warn('Sharing did not work here. Try Download.'); });
+}
+function finish() { if (!take) return; const parts = take; take = null; node.port.postMessage({ record: false }); offer(parts, ctx.sampleRate); buttons(); }
+async function record() {
+  if (take) return finish(); if (!playing) await play(); if (!playing) return;
+  take = []; node.port.postMessage({ record: true }); buttons();
+}
+async function whole() {
+  if (working) { halt = true; return; } working = true; halt = false; warn(); buttons();
+  const rate = custom ? custom.sampleRate : RATE, x = custom ? custom.getChannelData(0) : example($('source').value, RATE), from = { ...engineParams(), freeze: false }, turning = AXES.filter(a => spin[a.k]).map(a => [a.k, p['s' + a.k]]);
+  try { offer(await Wav.render(x, rate, t => { const q = { ...from }; for (const [k, turn] of turning) q[k] = (from[k] + 360 * t / turn) % 360; return q; }, v => { $('whole').textContent = `Cancel, ${Math.round(v * 100)}%`; }, () => halt), rate); }
+  catch { warn('That sound is too long to save in one go here. Try Record instead.'); }
+  working = false; buttons();
+}
 function level() { if (amp) amp.gain.setTargetAtTime(playing ? $('vol').value ** 2 * 1.2 : 0, ctx.currentTime, 0.03); }
 function buttons() {
-  $('power').setAttribute('aria-pressed', playing); $('power').textContent = playing ? 'Stop' : 'Play';
+  $('power').setAttribute('aria-pressed', playing); $('power').textContent = playing ? 'Stop' : 'Play'; $('rec').setAttribute('aria-pressed', !!take); if (!take) $('rec').textContent = 'Record'; if (!working) $('whole').textContent = 'Save whole sound';
   $('hold').setAttribute('aria-pressed', p.freeze); $('hold').disabled = !playing; $('dry').setAttribute('aria-pressed', p.bypass);
 }
 
@@ -110,6 +132,7 @@ $('file').onchange = async e => {
   } catch { warn('That file could not be read as audio. MP3, WAV and M4A usually work.'); $('fname').textContent = 'Use your own file'; }
 };
 $('power').onclick = () => playing ? stop() : play();
+$('rec').onclick = record; $('whole').onclick = whole; $('listen').onplay = () => { if (playing) stop(); };
 $('hold').onclick = () => { p.freeze = !p.freeze; buttons(); };
 $('dry').onclick = () => { p.bypass = !p.bypass; buttons(); };
 $('zero').onclick = () => { for (const a of AXES) { p[a.k] = 0; spin[a.k] = false; } };
@@ -245,7 +268,7 @@ function frame(t) {
   send(); const M = p.bypass ? rotationMatrix(0, 0, 0) : rotationMatrix(p.ax, p.ay, p.az); for (const q of GRAPHS) drawGraph(q, M); drawDeep(M);
   let db = -60; if (playing && meter) { meter.getByteTimeDomainData(buf); let s = 0; for (const x of buf) s += (x - 128) ** 2; db = 20 * Math.log10(Math.sqrt(s / buf.length) / 128 * 1.414 + 1e-4); }
   needle += (clamp((db + 40) / 40, 0, 1) - needle) * Math.min(1, dt * 9); $('needle').style.transform = `scaleX(${needle.toFixed(3)})`;
-  if (t - said > 200) { said = t; const d = describe(); if ($('say').textContent !== d) $('say').textContent = d; }
+  if (t - said > 200) { said = t; if (take) { const n = Math.floor(take.length * 1024 / ctx.sampleRate); $('rec').textContent = `Stop recording ${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; } const d = describe(); if ($('say').textContent !== d) $('say').textContent = d; }
   requestAnimationFrame(frame);
 }
 settings(); freshStill(); buttons(); requestAnimationFrame(t => { then = t; frame(t); });
