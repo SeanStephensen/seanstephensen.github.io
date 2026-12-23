@@ -191,14 +191,17 @@ class SpectrumRotator {
     }
   }
 
-  // Everything the pictures need, thinned to about `size` points. curve: u, y pairs. heard: one height per column, -1 for none.
-  view(size = 300) {
-    const { first, end, u } = this, curve = [], heard = new Float32Array(size).fill(-1); let cell = -1, best = first;
+  // Everything the pictures need, thinned to `size` columns.
+  // curve: across, highest and lowest amplitude for each column that has any. heard: one height per column, -1 for none.
+  view(size = 180) {
+    const { first, end, u, y } = this, curve = [], heard = new Float32Array(size).fill(-1); let cell = -1, sum = 0, n = 0, hi = 0, lo = 0;
+    const flush = () => { if (n) curve.push(sum / n, hi, lo); };
     for (let k = first; k <= end; k++) {
-      const c = Math.floor(u[k] * size); if (c !== cell && cell >= 0) { curve.push(u[best], this.y[best]); best = k; } cell = c; if (this.y[k] > this.y[best]) best = k;
+      const c = Math.floor(u[k] * size); if (c !== cell) { flush(); cell = c; sum = n = 0; hi = lo = y[k]; }
+      sum += u[k]; n++; if (y[k] > hi) hi = y[k]; if (y[k] < lo) lo = y[k];
       const i = Math.min(size - 1, c); if (this.out[k] > heard[i]) heard[i] = this.out[k];
     }
-    curve.push(u[best], this.y[best]);
+    flush();
     // Low bins are further apart than the columns, so join them up.
     for (let k = first; k < end && (u[k + 1] - u[k]) * size > 1; k++) if (this.out[k] >= 0 && this.out[k + 1] >= 0)
       for (let i = Math.floor(u[k] * size) + 1; i < Math.floor(u[k + 1] * size); i++) heard[i] = this.out[k] + (this.out[k + 1] - this.out[k]) * ((i + 0.5) / size - u[k]) / (u[k + 1] - u[k]);
