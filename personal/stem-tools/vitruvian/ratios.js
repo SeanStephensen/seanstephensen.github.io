@@ -25,9 +25,9 @@ export const off = (rule, v) => v / rule.ideal - 1;      // +0.05 = 5% longer th
 const POINTS_PER_PERCENT = 3;
 export const marks = (rule, v) => Math.max(0, 100 - POINTS_PER_PERCENT * 100 * Math.abs(off(rule, v)));
 
-// 0 to 10,000: the plain average of the eleven marks, times 100.
+// A percent with one decimal: the plain average of the eleven marks.
 export function score(r) {
-  return Math.round(RULES.reduce((s, q) => s + marks(q, r[q.k]), 0) / RULES.length * 100);
+  return Math.round(RULES.reduce((s, q) => s + marks(q, r[q.k]), 0) / RULES.length * 10) / 10;
 }
 
 // Pale chalk when close, darker red the further away.

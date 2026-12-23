@@ -12,7 +12,7 @@
 <body>
 <header>
   <button id="home" class="plain" aria-label="Back to the title screen">VITRUVIAN</button>
-  <span class="hi"><small>HI-SCORE</small> <b id="hi">-----</b></span>
+  <span class="hi"><small>HI-SCORE</small> <b id="hi">--</b></span>
   <button id="sound" class="plain" aria-pressed="true">SOUND ON</button>
 </header>
 <main>
@@ -97,13 +97,13 @@
   </section>
 
   <section id="s-result" hidden>
-    <div class="scorebar"><div><p id="r-title" class="title"></p><p class="big"><span id="r-score">0</span><small> / 10000</small></p></div>
-      <p id="wiped" class="stamp" hidden>PHOTO WIPED</p>
+    <div class="scorebar"><div><p id="r-title" class="title"></p><p class="big"><span id="r-score">0%</span></p>
+        <p id="wiped" class="quiet" hidden>Your photo has been cleared from this page.</p></div>
       <div class="row" id="r-act"></div></div>
     <div class="card" id="r-card"></div>
     <details><summary>How is the score worked out?</summary>
-      <p>Eleven of Leonardo’s rules are measured. Each one starts at 100 marks and loses 3 for every 1% you are away from his number, longer or shorter. Your score is the average of the eleven, times 100. All eleven count the same.</p>
-      <p>From a photo, treat differences of a few hundred points as a tie. Camera tilt, clothes and where you put the points all move it.</p></details>
+      <p>Eleven of Leonardo’s rules are measured. Each one starts at 100 marks and loses 3 for every 1% you are away from his number, longer or shorter. Your score is the average of the eleven, as a percent. All eleven count the same.</p>
+      <p>From a photo, treat differences of a few percent as a tie. Camera tilt, clothes and where you put the points all move it.</p></details>
     <p class="hint">Leonardo’s numbers are an artist’s idea of beauty, not a health check. Real people miss several of them.</p>
   </section>
 
