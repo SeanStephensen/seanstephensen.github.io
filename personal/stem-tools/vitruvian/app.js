@@ -206,7 +206,8 @@ $('tape-form').onsubmit = e => {
 };
 
 // ---------- results ----------
-const TITLES = [[9500, 'Straight off the page'], [8800, 'Leonardo reaches for his chalk'], [8000, 'A careful study'], [7000, 'A fine sketch from life'], [5500, 'A free interpretation'], [0, 'An original composition']];
+const TITLES = [[95, 'Straight off the page'], [88, 'Leonardo reaches for his chalk'], [80, 'A careful study'], [70, 'A fine sketch from life'], [55, 'A free interpretation'], [0, 'An original composition']];
+const percent = s => (s === 100 ? '100' : s.toFixed(1)) + '%';
 const titleFor = s => TITLES.find(t => s >= t[0])[1];
 const pct = o => Math.abs(o) < .005 ? 'spot on' : (o > 0 ? '+' : '−') + Math.round(Math.abs(o) * 100) + '%';
 const real = q => { const [a, b] = q.real; return a === null && b === null ? '' : b === null ? `Average man: ${asFraction(a)}.` : a === b ? `Average for real men and women: ${asFraction(a)}.` : `Average man: ${asFraction(a)}. Average woman: ${asFraction(b)}.`; };
@@ -244,13 +245,13 @@ function finish(r, how, height, wiped) {
   if (!r) return;
   result = { r, how, height, saved: false }; drawResult(wiped); show('result');
   const s = score(r), t0 = performance.now(), out = $('r-score');
-  if (calm) { out.textContent = s; return; }
-  (function run(t) { const k = Math.min(1, Math.max(0, (t - t0) / 1300)); out.textContent = Math.round(s * (1 - (1 - k) ** 3)); if (k < 1 && result?.r === r) requestAnimationFrame(run); })(t0);
+  if (calm) return;
+  (function run(t) { const k = Math.min(1, Math.max(0, (t - t0) / 1300)); out.textContent = percent(s * (1 - (1 - k) ** 3)); if (k < 1 && result?.r === r) requestAnimationFrame(run); })(t0);
   for (let i = 0; i < 9; i++) beep(330 + i * 70, 45, i * 130); beep(1100, 260, 1250);
 }
 function drawResult(wiped) {
   const { r, height, saved } = result, s = score(r);
-  $('r-title').textContent = titleFor(s); $('r-score').textContent = s; $('wiped').hidden = !wiped;
+  $('r-title').textContent = titleFor(s); $('r-score').textContent = percent(s); $('wiped').hidden = !wiped;
   $('r-act').replaceChildren(...(saved ? [] : [board.state === 'soon' ? el('button', { textContent: 'LEADERBOARD COMING SOON', disabled: true }) : el('button', { className: 'go', textContent: 'ADD TO LEADERBOARD', onclick: openInitials })]), el('button', { textContent: 'PLAY AGAIN', onclick: () => show('guide') }));
   drawCard($('r-card'), r, height, h => { result.height = h; });
 }
@@ -264,7 +265,7 @@ let hold;
 $('slots').addEventListener('pointerdown', e => { const b = e.target.closest('button'), s = e.target.closest('.slot'); if (!s) return; if (!b) { slot = +s.dataset.i; return drawSlots(); } clearTimeout(hold); const go = () => { spin(+s.dataset.i, +b.dataset.d); hold = setTimeout(go, 110); }; hold = setTimeout(go, 420); });
 for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => clearTimeout(hold));
 $('slots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) spin(+b.closest('.slot').dataset.i, +b.dataset.d); });
-function openInitials() { $('i-score').textContent = score(result.r); $('i-msg').textContent = ''; slot = 0; drawSlots(); show('initials'); }
+function openInitials() { $('i-score').textContent = percent(score(result.r)); $('i-msg').textContent = ''; slot = 0; drawSlots(); show('initials'); }
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const way = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
@@ -290,20 +291,20 @@ $('i-save').onclick = async () => {
 // ---------- leaderboard ----------
 function row(rank, e, leo) {
   const b = el('button', { className: 'r' + (leo ? ' leo' : '') + (!leo && e.n === fresh ? ' new' : ''), onclick: () => { beep(520); openEntry(e, leo); } },
-    el('span', { textContent: rank }), el('span', { textContent: e.n }), el('span', { textContent: e.s }), el('small', { textContent: leo ? 'the rule' : e.how }));
-  b.setAttribute('aria-label', `${leo ? 'Leonardo’s rule' : 'Rank ' + rank + ', ' + e.n}, ${e.s} points. Show wireframe`); return b;
+    el('span', { textContent: rank }), el('span', { textContent: e.n }), el('span', { textContent: percent(e.s) }), el('small', { textContent: leo ? 'the rule' : e.how }));
+  b.setAttribute('aria-label', `${leo ? 'Leonardo’s rule' : 'Rank ' + rank + ', ' + e.n}, ${percent(e.s)}. Show wireframe`); return b;
 }
-const LEO = { n: 'LEO', s: 10000, r: { ...IDEAL }, how: 'rule' };
+const LEO = { n: 'LEO', s: 100, r: { ...IDEAL }, how: 'rule' };
 function drawBoard() {
   $('to-board').textContent = board.state === 'soon' ? 'LEADERBOARD: COMING SOON' : 'LEADERBOARD';
   const all = board.list();
-  $('hi').textContent = all[0]?.s ?? '-----';
+  $('hi').textContent = all[0] ? percent(all[0].s) : '--';
   $('b-note').textContent = { loading: 'Loading scores.', offline: 'The shared scores did not load. Check your connection and reopen the page.', soon: 'Coming soon. Until then, tap Leonardo to see the figure to beat.', open: 'Tap a name to see the wireframe behind the score.' }[board.state]
     + (all.length || board.state !== 'open' ? '' : ' Nobody has played yet, so first place is open.');
   $('rows').replaceChildren(row('✕', LEO, true), ...all.map((e, i) => row(String(i + 1), e)));
 }
 function openEntry(e, leo) {
-    $('e-title').textContent = leo ? 'Leonardo’s own rules, the figure to beat' : `${e.n}, measured by ${e.how}`; $('e-score').textContent = e.s;
+    $('e-title').textContent = leo ? 'Leonardo’s own rules, the figure to beat' : `${e.n}, measured by ${e.how}`; $('e-score').textContent = percent(e.s);
   const d = $('e-del'); d.hidden = leo || !board.mine(e.n); d.disabled = false; d.textContent = 'DELETE MY ENTRY'; let sure = false;
   d.onclick = async () => { if (!sure) { sure = true; d.textContent = 'SURE? TAP AGAIN'; return; } d.disabled = true; try { await board.remove(e.n); show('board'); } catch { d.disabled = false; d.textContent = 'DID NOT DELETE. RETRY'; } };
   drawCard($('e-card'), e.r, 0, null);
