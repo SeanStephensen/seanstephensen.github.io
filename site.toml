@@ -71,10 +71,10 @@ desc = "A generative instrument that runs in the browser. A group of performers 
 url = "virtual-performers.html"
 
 # Interactive tools, newest first. Each one is its own full-width page in
-# personal/working-models/, because this page's column is too narrow for them.
+# personal/stem-tools/, because this page's column is too narrow for them.
 [[pages]]
-slug = "working-models"
-title = "Working Models"
+slug = "stem-tools"
+title = "STEM Tools"
 theme = "muted"
 intro = "Small tools for seeing how things work."
 heading = "Tools"
