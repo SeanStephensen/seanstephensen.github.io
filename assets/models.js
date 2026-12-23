@@ -2,8 +2,8 @@
 // Same numbers as the iPhone widgets' line drawings (widgets/k1 and widgets/a1), so the
 // site and widgets show the same thing. Replace with the real CAD once mech/out has it.
 //
-// Each model gives faces (outward normal, corner points, and round: true for the short
-// edges of a rounded corner, which are filled but not outlined), marks (thin lines) and
+// Each model gives faces (outward normal and corner points, counter-clockwise seen from
+// outside, so neighbours share each edge in opposite directions), marks (thin lines) and
 // accents (green outlines for screens, knobs and buttons), each mark or accent tied to a face
 // so it hides with it.
 
@@ -37,30 +37,28 @@ function keyboard() {
   return { faces, caption: "Concept sketch" };
 }
 
-// Vak (A1) alarm clock: a solid block around a flush 4-inch-class screen (84.8 x 63.6 mm window,
-// about 10 mm border). Sunrise light slot on top, speaker slots on the side, USB-C on the back.
-// No visible buttons: it is worked by touch and by tipping it. Same numbers as widgets/a1.
+// Vak (A1) alarm clock, "stand and rock" concept (alarm-clock docs/concept-research.md, 2026-12-23):
+// a block 105 wide x 87 high x 70 deep with the screen on the flat front. It stands upright on a
+// 41 mm flat base, or leans back 45° onto a rear rocker: a 50 mm radius arc from the base's crisp
+// rear edge up to the back, centred 19.4 mm behind the front and 45.6 mm up. Extruded across the width.
 function alarmClock() {
-  const CORNERS = [[-52, -42, 6], [52, -42, 6], [52, 42, 6], [-52, 42, 6]];   // the face: [x, z, radius], 104 x 84
-  const DEPTH = 20;   // half depth
-  const PROF = CORNERS.flatMap(([x, z, r], i) => {
-    const A = CORNERS[(i + CORNERS.length - 1) % CORNERS.length], B = CORNERS[(i + 1) % CORNERS.length];
-    const u = [A[0] - x, A[1] - z], w = [B[0] - x, B[1] - z], lu = Math.hypot(...u), lw = Math.hypot(...w);
-    const t1 = [x + u[0] / lu * r, z + u[1] / lu * r], t2 = [x + w[0] / lw * r, z + w[1] / lw * r];
-    return Array.from({ length: 5 }, (_, k) => { const t = k / 4, a = (1 - t) ** 2, m = 2 * t * (1 - t), c = t * t;
-      return [a * t1[0] + m * x + c * t2[0], a * t1[1] + m * z + c * t2[1]]; });
-  });
-  const front = { n: [0, -1, 0], pts: PROF.map(([x, z]) => [x, -DEPTH, z]), marks: [], accents: [] };
-  const back = { n: [0, 1, 0], pts: PROF.map(([x, z]) => [x, DEPTH, z]).reverse(), marks: [], accents: [] };
-  const sides = PROF.map(([x0, z0], i) => { const [x1, z1] = PROF[(i + 1) % PROF.length], l = Math.hypot(x1 - x0, z1 - z0);
-    return { n: [(z1 - z0) / l, 0, -(x1 - x0) / l], pts: [[x0, -DEPTH, z0], [x1, -DEPTH, z1], [x1, DEPTH, z1], [x0, DEPTH, z0]], round: l < 8, marks: [], accents: [] }; });
-  const side = (n, at) => sides.find(f => !f.round && Math.abs(f.n[0] - n[0]) < 1e-6 && Math.abs(f.n[2] - n[2]) < 1e-6 && at(f));
-  front.accents.push([[-42.4, -20, -31.8], [42.4, -20, -31.8], [42.4, -20, 31.8], [-42.4, -20, 31.8]]);   // flush screen
-  side([0, 0, 1], () => true).accents.push([[-30, -4, 42], [30, -4, 42], [30, 2, 42], [-30, 2, 42]]);     // sunrise light slot
-  back.accents.push([[-4.5, 20, -34], [4.5, 20, -34], [4.5, 20, -30.5], [-4.5, 20, -30.5]]);              // USB-C
-  const right = side([1, 0, 0], () => true);
-  [-18, -10, -2, 6].forEach(z => right.marks.push([[52, -10, z], [52, 10, z]]));                          // speaker slots
-  return { faces: [front, back, ...sides], caption: "Concept sketch" };
+  const W = 52.5, F = -35, B = 35, Z0 = -43.5, Z1 = 43.5;     // half width; front, back; bottom, top
+  const C = [F + 19.4, Z0 + 45.6], RAD = 50.3;                // arc centre [y, z] and radius
+  const a0 = Math.atan2(Z0 - C[1], F + 40.7 - C[0]);          // the base's rear edge
+  const ARC = Array.from({ length: 11 }, (_, k) => { const t = a0 * (1 - k / 10); return [C[0] + RAD * Math.cos(t), C[1] + RAD * Math.sin(t)]; });
+  ARC[10] = [B, C[1]];                                        // meets the back, tangent
+  const PROF = [[F, Z0], ...ARC, [B, Z1], [F, Z1]];           // side profile [y, z], seen from +x: counter-clockwise
+  const n = PROF.length, faces = [];
+  faces.push({ n: [1, 0, 0], pts: PROF.map(([y, z]) => [W, y, z]), marks: [], accents: [] });               // right side
+  faces.push({ n: [-1, 0, 0], pts: PROF.map(([y, z]) => [-W, y, z]).reverse(), marks: [], accents: [] });   // left side
+  PROF.forEach(([y0, z0], i) => { const [y1, z1] = PROF[(i + 1) % n], l = Math.hypot(y1 - y0, z1 - z0);
+    faces.push({ n: [0, (z1 - z0) / l, -(y1 - y0) / l], pts: [[W, y1, z1], [W, y0, z0], [-W, y0, z0], [-W, y1, z1]], marks: [], accents: [] }); });
+  const face = v => faces.find(f => Math.abs(f.n[0] - v[0]) + Math.abs(f.n[1] - v[1]) + Math.abs(f.n[2] - v[2]) < 1e-6);
+  face([0, -1, 0]).accents.push([[-42.4, F, -31.8], [42.4, F, -31.8], [42.4, F, 31.8], [-42.4, F, 31.8]]);     // flush screen
+  face([0, 0, 1]).accents.push([[-30, -4, Z1], [30, -4, Z1], [30, 2, Z1], [-30, 2, Z1]]);                    // sunrise light slot
+  face([0, 1, 0]).accents.push([[-4.5, B, 8], [4.5, B, 8], [4.5, B, 11.5], [-4.5, B, 11.5]]);               // USB-C, above the curve
+  [-14, -6, 2, 10].forEach(z => face([1, 0, 0]).marks.push([[W, -12, z], [W, 12, z]]));                      // speaker slots
+  return { faces, caption: "Concept sketch" };
 }
 
 export const MODELS = { keyboard: keyboard(), "alarm-clock": alarmClock() };

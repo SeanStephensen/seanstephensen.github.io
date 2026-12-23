@@ -4,6 +4,11 @@
 import { MODELS } from "./models.js";
 
 const PITCH = 32 * Math.PI / 180, SP = Math.sin(PITCH), CP = Math.cos(PITCH);
+const CREASE = Math.cos(20 * Math.PI / 180);
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const key = (a, b) => [a, b].map(p => p.map(v => v.toFixed(2)).join(",")).join(" ");
+// Which face sits on the other side of each edge: edge a->b of one face is b->a of its neighbour.
+const edgeMap = faces => { const e = new Map(); faces.forEach((f, i) => f.pts.forEach((a, j) => e.set(key(a, f.pts[(j + 1) % f.pts.length]), i))); return e; };
 const SPEED = 2 * Math.PI / 40000;   // one turn every 40 s
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -16,7 +21,7 @@ function setup(fig) {
   const verts = model.faces.flatMap(f => f.pts);
   const R = Math.max(...verts.map(([x, y, z]) => Math.hypot(x, y, z))) * 1.04;
   const H = Math.max(...verts.map(([x, y, z]) => Math.hypot(x, y) * SP + Math.abs(z) * CP)) * 1.06;  // tallest at any angle
-  return { model, canvas, R, H };
+  return { model, canvas, R, H, edges: edgeMap(model.faces) };
 }
 
 function draw(m, yaw) {
@@ -34,16 +39,22 @@ function draw(m, yaw) {
   const shows = ([x, y, z]) => -(x * s + y * c) * CP + z * SP > 0.02;
   const path = (pts, close) => { g.beginPath(); pts.map(pt).forEach(([X, Y], i) => i ? g.lineTo(X, Y) : g.moveTo(X, Y)); if (close) g.closePath(); };
   g.lineCap = g.lineJoin = "round";
-  model(m).faces.filter(f => shows(f.n))
-    .map(f => [f.pts.reduce((a, p) => a + near(p), 0) / f.pts.length, f]).sort((a, b) => a[0] - b[0])
-    .forEach(([, f]) => {
+  const seen = m.model.faces.map(f => shows(f.n));
+  m.model.faces.map((f, i) => [f.pts.reduce((a, p) => a + near(p), 0) / f.pts.length, f, i])
+    .filter(([, , i]) => seen[i]).sort((a, b) => a[0] - b[0])
+    .forEach(([, f, i]) => {
       path(f.pts, true); g.fillStyle = paper; g.fill();
-      if (!f.round) { g.strokeStyle = ink; g.lineWidth = 1.25; g.stroke(); }
+      // Outline: each edge that is a crease (normals more than 20° apart) or a silhouette (the
+      // face on the other side is turned away). Smooth edges inside a curve stay undrawn.
+      g.strokeStyle = ink; g.lineWidth = 1.25;
+      f.pts.forEach((a, j) => {
+        const b = f.pts[(j + 1) % f.pts.length], o = m.edges.get(key(b, a));
+        if (o === undefined || !seen[o] || dot(f.n, m.model.faces[o].n) < CREASE) { path([a, b], false); g.stroke(); }
+      });
       g.strokeStyle = mid; g.lineWidth = 0.75; f.marks.forEach(l => { path(l, false); g.stroke(); });
       g.strokeStyle = pine; g.lineWidth = 1.5; f.accents.forEach(l => { path(l, true); g.stroke(); });
     });
 }
-const model = m => m.model;
 
 const all = [...document.querySelectorAll("figure.model")].map(setup).filter(Boolean);
 const START = -28 * Math.PI / 180;
