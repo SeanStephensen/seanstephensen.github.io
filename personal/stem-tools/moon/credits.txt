@@ -4,4 +4,5 @@ Moon color and height maps: NASA Scientific Visualization Studio, from Lunar Rec
 Feature positions and sizes: IAU/USGS Gazetteer of Planetary Nomenclature
 Cities: GeoNames, geonames.org, CC BY 4.0 (creativecommons.org/licenses/by/4.0), shortened and reformatted
 Calculations: Astronomy Engine by Don Cross, MIT license, notice in astronomy.js
+Compass correction: World Magnetic Model 2025, NOAA and British Geological Survey, public domain, coefficients taken from the geomagnetism npm package 0.2.0 (Apache License 2.0)
 Colors: Sanzo Wada, A Dictionary of Color Combinations, nos. 139 and 232, hex values from mattdesl/dictionary-of-colour-combinations (MIT license)

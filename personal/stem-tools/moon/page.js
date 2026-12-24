@@ -333,16 +333,32 @@ function nextFact() {
   $('fact-kind').textContent = f.kind; $('fact-text').textContent = f.text;
   box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
 }
-let backTo = 0;
+// ---- Find moon now ----
+function moonNow(ms, place) {                    // a small round picture of the moon as it looks from there
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 180;
+  x.beginPath(); x.arc(90, 90, 89, 0, 7); x.clip(); x.fillStyle = '#b6bfc1'; x.fillRect(0, 0, 180, 180);
+  if (picture.loaded) { picture.draw(Moon.view(ms, place, false), .985, 180); x.drawImage(canvas, 0, 0, 180, 180); }
+  return c;
+}
+const finder = FindMoon({
+  place: () => S.place, picture: moonNow,
+  near(lat, lon) { const c = nearest(lat, lon); return { name: 'your location', lat, lon, tz: c[3] }; }
+});
+
+// ---- Views: the tool, #moon-facts and #find-moon ----
+let backTo = 0, showing = '';
 function route() {
-  const facts = location.hash === '#moon-facts';
-  if (facts === spin.on) return;
-  spin.on = facts;
-  if (facts) { backTo = scrollY; stop(); }
-  $('facts').hidden = !facts; $('page').hidden = facts;
-  document.title = facts ? 'Moon facts' : 'Moon cycles';
-  scrollTo(0, facts ? 0 : backTo);
-  if (!facts) return draw();
+  const want = ['#moon-facts', '#find-moon'].includes(location.hash) ? location.hash : '';
+  if (want === showing) return;
+  if (!showing) { backTo = scrollY; stop(); }
+  if (showing === '#find-moon') finder.close();
+  showing = want; spin.on = want === '#moon-facts';
+  $('facts').hidden = !spin.on; $('page').hidden = want !== '';
+  document.title = spin.on ? 'Moon facts' : want ? 'Find moon now' : 'Moon cycles';
+  if (want === '#find-moon') finder.open();
+  scrollTo(0, want ? 0 : backTo);
+  if (!want) return draw();
+  if (!spin.on) return;
   if (!$('fact-text').textContent) nextFact();
   if (!spin.picture) {
     spin.picture = MoonPicture($('globe'), BACK);

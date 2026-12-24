@@ -179,6 +179,15 @@ const Moon = (A => {
     return out.sort((a, b) => a.ms - b.ms);
   }
 
+  // The next moonrise and moonset, with the direction of each. Null where neither happens for a month (near the poles).
+  function riseAndSet(ms, place) {
+    const find = way => {
+      const t = A.SearchRiseSet(A.Body.Moon, observer(place), way, at(ms), 30);
+      return t && { ms: +t.date, az: horizon(A.Body.Moon, +t.date, place).az };
+    };
+    return { rise: find(+1), set: find(-1) };
+  }
+
   // ---- Surface features ----
   const normal = (lat, lon) => [cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat)];
   // Everything lit and facing the viewer, best first, with screen position (-1 to 1) and the reason.
@@ -200,6 +209,6 @@ const Moon = (A => {
     return out.sort((a, b) => b.score - a.score);
   }
 
-  return { DAY, SYNODIC, parts, offset, fromLocal, horizon, view, moment, turningPoints, position, curves, peakAt, hours, fullMoons, apsides, events, visible, asin };
+  return { DAY, SYNODIC, parts, offset, fromLocal, horizon, view, moment, turningPoints, position, curves, peakAt, hours, fullMoons, apsides, events, riseAndSet, visible, asin };
 })(typeof Astronomy !== 'undefined' ? Astronomy : require('./astronomy.js'));
 if (typeof module !== 'undefined') module.exports = Moon;

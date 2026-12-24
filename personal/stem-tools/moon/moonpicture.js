@@ -51,9 +51,10 @@ const MoonPicture = (() => {
       works: true, loaded: false,
       ready: Promise.all([texture('moon/moon-surface.jpg', 0, 'surface'), texture('moon/moon-relief.jpg', 1, 'relief')]).then(() => { me.loaded = true; }),
       // v: directions from Moon.view. radius: 1 fills the canvas.
-      draw(v, radius) {
-        if (!me.loaded || !canvas.clientWidth) return;
-        const w = Math.round(canvas.clientWidth * Math.min(devicePixelRatio || 1, 2));
+      // size: pixels across, only needed while the canvas is not on the page.
+      draw(v, radius, size = canvas.clientWidth) {
+        if (!me.loaded || !size) return;
+        const w = Math.round(size * Math.min(devicePixelRatio || 1, 2));
         if (canvas.width !== w) canvas.width = canvas.height = w;
         gl.viewport(0, 0, w, w);
         gl.uniform3fv(at.eye, v.toEye); gl.uniform3fv(at.sun, v.toSun); gl.uniform3fv(at.rt, v.right); gl.uniform3fv(at.up, v.up);
