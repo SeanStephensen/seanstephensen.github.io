@@ -8,7 +8,7 @@
 <link rel="manifest" href="moon/manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Moon">
 <meta name="theme-color" content="#051230">
-<meta name="description" content="See the moon from any place, date and time, with a graph for each of its cycles, plus 100 moon facts.">
+<meta name="description" content="See the moon from any place, date and time, with a graph for each of its cycles, 100 moon facts and a camera view that points you to the moon.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 /* Colors from Sanzo Wada, A Dictionary of Color Combinations.
@@ -24,6 +24,13 @@ body{margin:0;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transpar
 #load-kind{font-size:14px;color:#b6bfc1;margin:0 auto 4px}#load-fact{font-size:19px;line-height:1.45;max-width:32ch;min-height:5.8em;margin:0 auto;text-wrap:balance}
 #load button{background:none;border-color:#2a3a61;color:#b6bfc1;margin-top:10px}#load.out{opacity:0;pointer-events:none;transition:opacity .4s}
 @keyframes gone{to{visibility:hidden}}@media(prefers-reduced-motion:reduce){#load.out{transition:none}}
+.find{display:inline-block;background:var(--mark);color:var(--bg);text-decoration:none;font-weight:600;border-radius:5px;padding:10px 18px;min-height:44px;margin-bottom:14px}
+#finder{position:fixed;inset:0;height:100vh;height:100dvh;background:var(--bg);overflow:hidden}#finder video,#aim{position:absolute;inset:0;width:100%;height:100%;display:block}
+#finder video{object-fit:cover;pointer-events:none}#aim{touch-action:none}#finder nav{position:absolute;z-index:2;left:max(10px,env(safe-area-inset-left,0px));top:max(10px,env(safe-area-inset-top,0px))}
+#finder nav a{display:block;padding:10px 14px;border-radius:5px;background:#051230d9}
+#aim-start{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:64px 24px 24px;gap:14px;overflow:auto}#aim-start h1{margin:0}#aim-start p{max-width:36ch}
+#aim-panel{position:absolute;left:0;right:0;bottom:0;padding:12px 16px max(14px,env(safe-area-inset-bottom,0px));background:#051230d9;text-align:center;pointer-events:none}#aim-panel p{margin:0 auto}
+#aim-say{font-size:21px;font-weight:600;line-height:1.3;min-height:1.3em}#aim-voice{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #facts{min-height:100vh;min-height:100svh;display:grid;grid-template-rows:auto 1fr;padding:0 max(16px,2.5vw) 32px;text-align:center}
 #facts nav{text-align:left}#facts nav a{display:inline-block;padding:14px 0}#facts h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 #facts>div{align-self:center}#next{display:block;width:min(74vw,46vh,420px);aspect-ratio:1;margin:0 auto;padding:0;border:0;border-radius:50%;background:none}
@@ -79,7 +86,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
 @media(max-width:639px){main.wrap,.notes{grid-template-columns:minmax(0,1fr)}#mini{display:block}.place{grid-template-columns:1fr 1fr}.place>:first-child{grid-column:1/-1}h1{font-size:25px}
 
 /* Phone: moon, graphs, then features. The day buttons scroll away and the small moon, date and time stay. */
-#moon{display:contents}#disc,#say,.tools{order:0}#say{margin:0;font-size:17px;min-height:4.5em}.tools{margin:0}#graphs{order:1;margin-top:10px}#look{order:2;margin-top:10px}main.wrap{gap:12px}
+#moon{display:contents}#disc,#say,.find,.tools{order:0}.find{margin:0;text-align:center}#say{margin:0;font-size:17px;min-height:4.5em}.tools{margin:0}#graphs{order:1;margin-top:10px}#look{order:2;margin-top:10px}main.wrap{gap:12px}
 .bar{top:-52px}.bar .wrap{display:grid;grid-template-columns:44px minmax(0,1.2fr) minmax(0,1fr) 66px;gap:6px}
 .bar .group{grid-column:1/4;order:-2}.bar .group button{flex:1;padding:0}#play{order:-1}.bar #now,.bar #play{padding:0}
 .bar input{width:100%;padding:0 6px;-webkit-appearance:none;appearance:none}.bar input::-webkit-calendar-picker-indicator{display:none}.bar input::-webkit-date-and-time-value{text-align:left}
@@ -120,6 +127,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
   <section id="moon" aria-label="The moon">
     <div id="disc"><canvas id="gl" role="img" aria-label="The moon as it looks at the chosen place and time"></canvas><svg id="labels" aria-hidden="true"></svg></div>
     <p id="say" aria-live="polite"></p>
+    <a class="find" href="#find-moon">Find moon now</a>
     <div class="tools">
       <div class="group"><button id="tilt" aria-pressed="true">As seen from here</button><button id="north" aria-pressed="false">North up</button></div>
       <button id="names" aria-pressed="true">Labels</button>
@@ -149,8 +157,17 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
   </div>
   </section>
   <section><h2>Coming up</h2><p class="soft">From the chosen date, in local time there. Pick one to jump to it.</p><ul id="events"></ul></section>
-</div><div class="wrap"><p class="soft" style="margin-top:22px">Distances are center to center. Shadows on the moon are strengthened a little so craters are easier to see. When you type coordinates, the time zone comes from the nearest listed city. Moon map: NASA Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data. Feature positions: IAU and USGS. City list: GeoNames (CC BY 4.0). Colors: Sanzo Wada, A Dictionary of Color Combinations, nos. 139 and 232. Calculations: Astronomy Engine by Don Cross.</p></div></div>
+</div><div class="wrap"><p class="soft" style="margin-top:22px">Distances are center to center. Shadows on the moon are strengthened a little so craters are easier to see. When you type coordinates, the time zone comes from the nearest listed city. Moon map: NASA Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data. Feature positions: IAU and USGS. City list: GeoNames (CC BY 4.0). Colors: Sanzo Wada, A Dictionary of Color Combinations, nos. 139 and 232. Compass correction: World Magnetic Model 2025 (NOAA and BGS). Calculations: Astronomy Engine by Don Cross.</p></div></div>
 
+</div>
+<div id="finder" hidden>
+  <video id="aim-camera" playsinline muted></video><canvas id="aim" aria-hidden="true"></canvas>
+  <nav><a href="#moon-cycles">Back to Moon cycles</a></nav>
+  <div id="aim-start"><h1>Find moon now</h1>
+    <p>Hold up your phone and follow the arrow. If the moon is down, you will be pointed at it through the Earth.</p>
+    <button id="aim-go" class="main" type="button">Start</button>
+    <p class="soft">Your phone will ask to use motion, the camera and your location. The camera picture and your location stay on your phone.</p></div>
+  <div id="aim-panel" hidden><p id="aim-say"></p><p id="aim-more"></p><p id="aim-fix" class="soft"></p><p id="aim-voice" role="status"></p></div>
 </div>
 <div id="facts" hidden>
   <nav><a href="#moon-cycles">Back to Moon cycles</a></nav>
@@ -159,12 +176,14 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
     <p id="hint">Tap moon for next fact</p>
     <div id="fact" role="status"><p id="fact-kind"></p><p id="fact-text"></p></div></div>
 </div>
-<script src="moon/facts.js"></script>
-<script src="moon/loading.js"></script>
-<script src="moon/astronomy.js"></script>
-<script src="moon/features.js"></script>
-<script src="moon/moon.js"></script>
-<script src="moon/moonpicture.js"></script>
-<script src="moon/page.js"></script>
+<script src="moon/facts.js?v=203a3f9e"></script>
+<script src="moon/loading.js?v=abf4f3dd"></script>
+<script src="moon/astronomy.js?v=f41139a8"></script>
+<script src="moon/features.js?v=a1b894b9"></script>
+<script src="moon/moon.js?v=bcd01237"></script>
+<script src="moon/moonpicture.js?v=df4dec8e"></script>
+<script src="moon/aim.js?v=0c8fd29a"></script>
+<script src="moon/findmoon.js?v=70fb6971"></script>
+<script src="moon/page.js?v=3c49eabd"></script>
 </body>
 </html>

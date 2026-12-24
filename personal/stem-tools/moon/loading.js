@@ -3,7 +3,7 @@
 const Loading = (() => {
   const MIN_TIME = 5000, CYCLE = 5000;          // milliseconds
   const box = document.getElementById('load'), page = document.getElementById('page'), born = performance.now();
-  if (location.hash === '#moon-facts') { box.remove(); return { ready() {} }; }    // the facts page is its own opening
+  if (['#moon-facts', '#find-moon'].includes(location.hash)) { box.remove(); return { ready() {} }; }    // these views open directly
   const fact = Facts.next();
   document.getElementById('load-kind').textContent = fact.kind;
   document.getElementById('load-fact').textContent = fact.text;
