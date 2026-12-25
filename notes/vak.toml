@@ -1,0 +1,52 @@
+# Concept notes for Vak, published at /studio/vak/ (Design Studio project).
+# Sources: alarm-clock docs/reviews/CONCEPT.md, docs/inspiration.md, mech/concept/vak.py.
+# Drawings: node tools/figures.mjs (from assets/models.js). Public rules: phase names only,
+# no personal details, controls are examples set in software.
+title = "Vak concept notes"
+intro = "Vak is a small alarm clock with a paper-like screen, touch pads on top and a hidden light. This is the concept as it stands at the end of the concept phase. It will change once a first clock has been built and lived with."
+
+[[sections]]
+heading = "The idea"
+text = """
+One clock or several around the home, each one a window onto the same alarms and calendars. It should feel calm, warm and quiet, and never harsh, cluttered or cheap.
+
+The aim is a shape that shows you how to use it, so there's nothing to learn and nothing to hunt for in the dark.
+"""
+figure = "front"
+caption = "101 × 86 × 60 mm, sized around a 4-inch screen. Two screen types will be compared: e-paper and a memory LCD."
+
+[[sections]]
+heading = "Two rests"
+text = """
+Vak stands upright, or rocks back onto its curved back and rests at 45°. A small flat on the curve makes it catch firmly in that second position. Pull it forward and it settles upright again.
+
+Pushing it back, pulling it forward and rocking it are all inputs. Rocking it back might snooze an alarm, for example, but what each move does is set in software.
+"""
+figure = "rests"
+caption = "Upright, and rocked back onto the flat at 45°."
+
+[[sections]]
+heading = "A shape that points the way"
+text = """
+The rocker is the one big curve along the bottom, so it shows which way the clock moves. The other edges stay crisp, with just a slight rounding so it feels good in the hand.
+
+The ends fold in, so the top and back narrow towards the rear while the base keeps its full width to stay steady. The narrowing points to where you push. A 1-inch rounding where the top meets the back marks the end of the touch area.
+"""
+figure = "back"
+caption = "From behind: the narrowing back, the rocker and the USB-C port."
+
+[[sections]]
+heading = "Touch and light"
+text = """
+Three touch pads sit on the flat top, under a thin skin, with seven small lights beneath them. The lights blend into one soft sweep, so they can show where to touch or which way to swipe. When they're off, the top is plain.
+
+The pads can work as one big button, a swipe across, or two or three separate buttons. What each one does is set in software.
+"""
+figure = "top"
+caption = "From above: three pads and seven lights, front edge at the bottom."
+
+[[sections]]
+heading = "What's next"
+text = """
+The design phase, then a first clock built with real parts. It has to show that both rests hold firmly, that the pads are easy to find half asleep, and that the lights sweep smoothly through the skin.
+"""

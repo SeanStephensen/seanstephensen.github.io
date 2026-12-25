@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the site from site.toml and each project's repo.
 
-Pages: home, studio/, then one folder per [[pages]] entry in site.toml (music/, ...).
+Pages: home, studio/, studio/<notes>/ for each project with notes (notes/<notes>.toml), then one
+folder per [[pages]] entry in site.toml (music/, ...).
 
 Usage:
   python3 build.py               # fetch READMEs and status from GitHub, write next to this file
@@ -86,10 +87,11 @@ def shell(site, title, body, root, page):
         foot += f' · {escape(site["email"])}'
     pages = [("", site["name"]), ("studio/", site["studio"]["title"])] + [
         (f'{p["slug"]}/', p["title"]) for p in site.get("pages", [])]
-    nav = " ".join(f'<a href="{root}{p}"{' aria-current="page"' if p == page else ""}>{escape(n)}</a>'
+    here = "studio/" if page.startswith("studio/") else page   # notes pages sit under the studio page
+    nav = " ".join(f'<a href="{root}{p}"{' aria-current="page"' if p == here else ""}>{escape(n)}</a>'
                    for p, n in pages)
     order = ",".join(p for p, _ in pages[1:])
-    theme = "studio" if page == "studio/" else next(
+    theme = "studio" if here == "studio/" else next(
         (p["theme"] for p in site.get("pages", []) if f'{p["slug"]}/' == page), "muted")
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -145,6 +147,7 @@ def cards(projects):
                     f'<span style="width:{max(p["pct"], 2)}%"></span></div>')
         kind = f' <span class="kind">{escape(p["kind"])}</span>' if p.get("kind") else ""
         note = f'\n        <p class="small">{escape(p["name_note"])}</p>' if p.get("name_note") else ""
+        more = f'\n        <p><a href="{escape(p["notes"])}/">Concept notes, form and function</a></p>' if p.get("notes") else ""
         out.append(f"""
     <article class="project">
       <figure class="model" data-model="{escape(p['repo'])}" data-title="{escape(label(p))}">
@@ -152,7 +155,7 @@ def cards(projects):
       </figure>
       <div>
         <h3><a href="{p['url']}">{escape(p.get('name', p['title']))}</a>{kind}</h3>{note}
-        <p>{escape(p['desc'])}</p>
+        <p>{escape(p['desc'])}</p>{more}
         {prog}
       </div>
     </article>""")
@@ -197,6 +200,35 @@ def studio(site, projects):
 </main>
 <script type="module" src="../assets/turntable.js"></script>"""
     return shell(site, f"{st['title']} · {site['name']}", body, "../", "studio/")
+
+
+def notes(site, p, here):
+    """A project's concept notes page, studio/<notes>/, from notes/<notes>.toml: short sections, each
+    with an optional drawing from assets/<notes>/ (made by tools/figures.mjs), inlined so it takes
+    the page's theme colours."""
+    nt = tomllib.loads((here / "notes" / f'{p["notes"]}.toml').read_text())
+    parts = []
+    for sec in nt.get("sections", []):
+        text = "".join(f"\n    <p>{flat(t)}</p>" for t in re.split(r"\n\s*\n", sec.get("text", "")) if t.strip())
+        fig = ""
+        if sec.get("figure"):
+            art = (here / "assets" / p["notes"] / f'{sec["figure"]}.svg').read_text()
+            cap = escape(sec.get("caption", ""))
+            art = art.replace('role="img">', f'role="img" aria-label="{cap}">', 1)
+            fig = f'\n    <figure class="drawing">{art}<figcaption>{cap}</figcaption></figure>'
+        parts.append(f"""
+  <section>
+    <h2>{escape(sec["heading"])}</h2>{text}{fig}
+  </section>""")
+    body = f"""<header>
+  <p class="small"><a href="../">{escape(site["studio"]["heading"])}</a> · {escape(phase(p["stage"], p["goal"]) if p["stage"] is not None else "Concept")} phase</p>
+  <h1>{escape(nt["title"])}</h1>
+  <p class="tagline">{flat(nt.get("intro", ""))}</p>
+</header>
+<main>{"".join(parts)}
+  <p class="small">A concept that may change. Follow the work on <a href="{p["url"]}">GitHub</a>.</p>
+</main>"""
+    return shell(site, f'{nt["title"]} · {site["name"]}', body, "../../", f'studio/{p["notes"]}/')
 
 
 def page(site, pg):
@@ -259,6 +291,9 @@ def main():
 
     write("index.html", home(site, projects))
     write("studio/index.html", studio(site, projects))
+    for p in projects:
+        if p.get("notes"):
+            write(f'studio/{p["notes"]}/index.html', notes(site, p, here))
     for pg in site.get("pages", []):
         # Extra files for a page (images, a game) live in personal/<slug>/ and are copied as-is.
         extra = here / "personal" / pg["slug"]
@@ -269,7 +304,8 @@ def main():
     if out != here:
         shutil.copy(here / "style.css", out)
         shutil.copytree(here / "assets", out / "assets", dirs_exist_ok=True)
-    names = ", ".join(["studio/"] + [p["slug"] + "/" for p in site.get("pages", [])])
+    names = ", ".join(["studio/"] + [f'studio/{p["notes"]}/' for p in projects if p.get("notes")]
+                      + [p["slug"] + "/" for p in site.get("pages", [])])
     print(f"built index.html, {names}: {len(projects)} projects")
 
 
