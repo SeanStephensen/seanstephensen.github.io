@@ -33,6 +33,7 @@ repo = "alarm-clock"
 name = "Vak"
 kind = "Alarm clock"
 name_note = "From Icelandic for wake."
+notes = "vak"          # concept notes page: notes/vak.toml -> /studio/vak/
 
 [[projects]]
 repo = "keyboard"
