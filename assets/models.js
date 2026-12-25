@@ -43,7 +43,8 @@ function keyboard() {
 // rear edge up to the back, centred 19.4 mm behind the front and 45.6 mm up. Extruded across the width.
 function alarmClock() {
   // Vak concept 2A (alarm-clock mech/concept/vak.py): 101 x 86 x 60, 30 mm base, R60 rocker,
-  // 1 in rounded top back edge, ends folded so the top back edge is 59 mm. Soft 1.5 mm edges not drawn.
+  // 1 in rounded top back edge, ends folded so the top back edge is 59 mm, USB-C on the back,
+  // three large touch pads with seven lights (docs/reviews/CONCEPT.md). Soft 1.5 mm edges not drawn.
   const L = 101, H = 86, D = 60, b = 30, R = 60, ST = 21, RF = 25.4;
   const cy = Math.sqrt(R * R - b * b), at = (c, r, t) => [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)];
   const ARC = Array.from({ length: 10 }, (_, k) => at([0, cy], R, -Math.PI / 3 * (1 - (k + 1) / 10)));   // rocker, crisp at the base
@@ -61,7 +62,14 @@ function alarmClock() {
   PROF.forEach((p0, i) => { const p1 = PROF[(i + 1) % n], l = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
     add([0, (p1[1] - p0[1]) / l, -(p1[0] - p0[0]) / l], [P(1, p1), P(1, p0), P(-1, p0), P(-1, p1)]); });
   faces[4 + last].accents.push([[-42.4, -D / 2, -31.8], [42.4, -D / 2, -31.8], [42.4, -D / 2, 31.8], [-42.4, -D / 2, 31.8]]);  // flush screen
-  right.accents.push([[41.5, 64.4], [50.5, 64.4], [50.5, 67.6], [41.5, 67.6]].map(p => P(1, p)));                              // USB-C, high on the right end
+  const top = faces[4 + last - 1], back = faces[4 + 11], pz = (cy + H - RF) / 2 - H / 2, zt = H / 2;
+  back.accents.push(Array.from({ length: 16 }, (_, i) => { const t = i * Math.PI / 8, s = Math.cos(t) >= 0 ? 1 : -1;
+    return [s * 2.84 + 1.63 * Math.cos(t), D / 2, pz + 1.63 * Math.sin(t)]; }));                                                // USB-C, centre of the back
+  const ex = y => L / 2 - ST * y / D - 4;                                                                                      // pad edge follows the taper
+  [[-ex(10), -15, -15, -ex(28)], [-12, 12, 12, -12], [15, ex(10), ex(28), 15]].forEach(([a, b2, c, d]) =>
+    top.marks.push([[a, -20, zt], [b2, -20, zt], [c, -2, zt], [d, -2, zt], [a, -20, zt]]));                                    // three large touch pads, 10 to 28 mm back
+  for (let k = -3; k <= 3; k++) top.accents.push(Array.from({ length: 8 }, (_, i) =>
+    [13 * k + 1.5 * Math.cos(i * Math.PI / 4), -11 + 1.5 * Math.sin(i * Math.PI / 4), zt]));                                    // seven lights, 13 mm apart
   return { faces, caption: "Concept sketch" };
 }
 
