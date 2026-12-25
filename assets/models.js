@@ -42,22 +42,26 @@ function keyboard() {
 // 41 mm flat base, or leans back 45° onto a rear rocker: a 50 mm radius arc from the base's crisp
 // rear edge up to the back, centred 19.4 mm behind the front and 45.6 mm up. Extruded across the width.
 function alarmClock() {
-  const W = 52.5, F = -35, B = 35, Z0 = -43.5, Z1 = 43.5;     // half width; front, back; bottom, top
-  const C = [F + 19.4, Z0 + 45.6], RAD = 50.3;                // arc centre [y, z] and radius
-  const a0 = Math.atan2(Z0 - C[1], F + 40.7 - C[0]);          // the base's rear edge
-  const ARC = Array.from({ length: 11 }, (_, k) => { const t = a0 * (1 - k / 10); return [C[0] + RAD * Math.cos(t), C[1] + RAD * Math.sin(t)]; });
-  ARC[10] = [B, C[1]];                                        // meets the back, tangent
-  const PROF = [[F, Z0], ...ARC, [B, Z1], [F, Z1]];           // side profile [y, z], seen from +x: counter-clockwise
-  const n = PROF.length, faces = [];
-  faces.push({ n: [1, 0, 0], pts: PROF.map(([y, z]) => [W, y, z]), marks: [], accents: [] });               // right side
-  faces.push({ n: [-1, 0, 0], pts: PROF.map(([y, z]) => [-W, y, z]).reverse(), marks: [], accents: [] });   // left side
-  PROF.forEach(([y0, z0], i) => { const [y1, z1] = PROF[(i + 1) % n], l = Math.hypot(y1 - y0, z1 - z0);
-    faces.push({ n: [0, (z1 - z0) / l, -(y1 - y0) / l], pts: [[W, y1, z1], [W, y0, z0], [-W, y0, z0], [-W, y1, z1]], marks: [], accents: [] }); });
-  const face = v => faces.find(f => Math.abs(f.n[0] - v[0]) + Math.abs(f.n[1] - v[1]) + Math.abs(f.n[2] - v[2]) < 1e-6);
-  face([0, -1, 0]).accents.push([[-42.4, F, -31.8], [42.4, F, -31.8], [42.4, F, 31.8], [-42.4, F, 31.8]]);     // flush screen
-  face([0, 0, 1]).accents.push([[-30, -4, Z1], [30, -4, Z1], [30, 2, Z1], [-30, 2, Z1]]);                    // sunrise light slot
-  face([0, 1, 0]).accents.push([[-4.5, B, 8], [4.5, B, 8], [4.5, B, 11.5], [-4.5, B, 11.5]]);               // USB-C, above the curve
-  [-14, -6, 2, 10].forEach(z => face([1, 0, 0]).marks.push([[W, -12, z], [W, 12, z]]));                      // speaker slots
+  // Vak concept 2A (alarm-clock mech/concept/vak.py): 101 x 86 x 60, 30 mm base, R60 rocker,
+  // 1 in rounded top back edge, ends folded so the top back edge is 59 mm. Soft 1.5 mm edges not drawn.
+  const L = 101, H = 86, D = 60, b = 30, R = 60, ST = 21, RF = 25.4;
+  const cy = Math.sqrt(R * R - b * b), at = (c, r, t) => [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)];
+  const ARC = Array.from({ length: 10 }, (_, k) => at([0, cy], R, -Math.PI / 3 * (1 - (k + 1) / 10)));   // rocker, crisp at the base
+  const FIL = Array.from({ length: 9 }, (_, k) => at([D - RF, H - RF], RF, Math.PI / 2 * (k + 1) / 9));     // rounded top back edge
+  ARC[9] = [D, cy]; FIL[8] = [D - RF, H];
+  const PROF = [[0, 0], [b, 0], ...ARC, [D, H - RF], ...FIL, [0, H]];                                        // side profile [y, z], CAD axes
+  const half = ([y, z]) => L / 2 - Math.max(0, ST * (y / D + z * b / (D * H) - b / D));                      // folded end
+  const P = (s, p) => [s * half(p), p[0] - D / 2, p[1] - H / 2];                                             // centred site axes
+  const nE = (() => { const v = [1, ST / D, ST * b / (D * H)], l = Math.hypot(...v); return v.map(c => c / l); })();
+  const n = PROF.length, faces = [], last = n - 1;
+  const tri = [PROF[0], PROF[1], PROF[last]], slope = PROF.slice(1);                                      // flat front part, folded part
+  const add = (nv, pts) => { const f = { n: nv, pts, marks: [], accents: [] }; faces.push(f); return f; };
+  add([1, 0, 0], tri.map(p => P(1, p))); add([-1, 0, 0], tri.map(p => P(-1, p)).reverse());
+  const right = add(nE, slope.map(p => P(1, p))); add([-nE[0], nE[1], nE[2]], slope.map(p => P(-1, p)).reverse());
+  PROF.forEach((p0, i) => { const p1 = PROF[(i + 1) % n], l = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+    add([0, (p1[1] - p0[1]) / l, -(p1[0] - p0[0]) / l], [P(1, p1), P(1, p0), P(-1, p0), P(-1, p1)]); });
+  faces[4 + last].accents.push([[-42.4, -D / 2, -31.8], [42.4, -D / 2, -31.8], [42.4, -D / 2, 31.8], [-42.4, -D / 2, 31.8]]);  // flush screen
+  right.accents.push([[41.5, 64.4], [50.5, 64.4], [50.5, 67.6], [41.5, 67.6]].map(p => P(1, p)));                              // USB-C, high on the right end
   return { faces, caption: "Concept sketch" };
 }
 
