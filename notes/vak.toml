@@ -1,5 +1,5 @@
 # Concept notes for Vak, published at /studio/vak/ (Design Studio project).
-# Sources: alarm-clock docs/reviews/CONCEPT.md, docs/inspiration.md, mech/concept/vak.py (final shape, PRs 79-83).
+# Sources: alarm-clock docs/reviews/CONCEPT.md, docs/inspiration.md, mech/concept/vak.py (final shape, PRs 79-85).
 # Drawings: node tools/figures.mjs (from assets/models.js). Public rules: phase names only,
 # no personal details, controls are examples set in software.
 title = "Vak concept notes"
@@ -30,7 +30,7 @@ heading = "A shape that points the way"
 text = """
 The rocker is the one big curve along the bottom, so it shows which way the clock moves. The other edges stay crisp, with just a slight rounding so it feels good in the hand.
 
-The ends fold in, so the top and back narrow towards the rear while the base keeps its full width to stay steady. The narrowing points to where you push. A straight slope where the top meets the back marks the end of the touch area and gives your fingers somewhere to push.
+The ends fold in, so the top and back narrow towards the rear while the base keeps its full width to stay steady. The narrowing points to where you push. A 45° slope where the top meets the back marks the end of the touch area and gives your fingers somewhere to push.
 """
 figure = "back"
 caption = "From behind: the top slope, the narrowing back, the rocker and the USB-C port."

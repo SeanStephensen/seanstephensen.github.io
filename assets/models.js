@@ -42,8 +42,8 @@ function keyboard() {
 // 41 mm flat base, or leans back 45° onto a rear rocker: a 50 mm radius arc from the base's crisp
 // rear edge up to the back, centred 19.4 mm behind the front and 45.6 mm up. Extruded across the width.
 function alarmClock() {
-  // Vak concept, final shape (alarm-clock mech/concept/vak.py, PRs 79-83): 101 x 86 x 53.6, 32 mm flat
-  // base, rocker of radius 36.1 with a 20 mm flat at 45 deg (the back rest), straight slope at the top
+  // Vak concept, final shape (alarm-clock mech/concept/vak.py, PRs 79-85): 101 x 86 x 53.6, 32 mm flat
+  // base, rocker of radius 36.1 with a 20 mm flat at 45 deg (the back rest), 45° slope at the top
   // back, ends folded as approved, steel floor plate inside (not drawn), USB-C low on the back, three
   // large touch pads with seven lights (docs/reviews/CONCEPT.md). Soft 1.5 mm edges not drawn.
   const L = 101, H = 86, ST = 21, FB = 30, FD = 60, RC = [17.43, 33.06], R = 36.13, FLAT = 20, b = 32;
@@ -53,7 +53,7 @@ function alarmClock() {
   const span = (p, q, k) => Array.from({ length: k }, (_, i) => rock(p + (q - p) * (i + 1) / k));
   const ARC = [...span(a0, 45 - h, 2), ...span(45 + h, 90, 6)];                                // ends on the flat back
   ARC[ARC.length - 1] = [D, cy];
-const PROF = [[0, 0], [FB, 0], [b, 0], ...ARC, [D, 52], [32, H], [0, H]];                     // side profile [y, z], CAD axes
+const PROF = [[0, 0], [FB, 0], [b, 0], ...ARC, [D, H - (D - 32)], [32, H], [0, H]];                     // side profile [y, z], CAD axes
   const half = ([y, z]) => L / 2 - Math.max(0, ST * (y / FD + z * FB / (FD * H) - FB / FD));   // folded end
   const P = (s, p) => [s * half(p), p[0] - D / 2, p[1] - H / 2];                               // centred site axes
   const nE = (() => { const v = [1, ST / FD, ST * FB / (FD * H)], l = Math.hypot(...v); return v.map(c => c / l); })();
