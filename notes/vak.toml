@@ -48,22 +48,21 @@ caption = "From above: three pads and seven lights, front edge at the bottom."
 [[sections]]
 heading = "The app"
 text = """
-Clocks are set from a phone app. Each alarm is a cairn, a small stack of stones, and each stone is one step of the morning, such as a sunrise on the bedside clock and a louder alarm in the kitchen a little later. Stones are written as short plain sentences, and you tap one to change it.
+Clocks are set from a phone app. Each alarm is a cairn, a small stack of stones, and each stone is one step of the morning, such as a sunrise on the bedside clock and a louder alarm in the kitchen a little later. Each kind of stone has its own colour and sign. Stones are written as short plain sentences, and you tap one to change it.
 
 The room screen shows the clock as it looks right now. The whole app follows the time of day: light in the daytime, darker in the morning and evening, and dimmer still at night.
 
-These are concept pictures. The clock in them is an earlier version of the shape.
+These screens come from the app as it's being built, so they will keep changing.
 """
 gallery = [
   ["app-room-day", "The room, by day"],
   ["app-room-evening", "The room, in the evening"],
   ["app-cairns", "Upcoming alarms, each one a cairn"],
+  ["app-cairns-evening", "The same, in the evening"],
   ["app-cairn", "One cairn and its stones"],
+  ["app-cairn-evening", "The same, in the evening"],
   ["app-stone", "Turning a stone to change it"],
-  ["app-scenes", "Choosing how the view changes"],
-  ["app-saving", "Sending changes to the clocks"],
-  ["app-cairns-evening", "Alarms in the evening"],
-  ["app-night", "At night"],
+  ["app-stone-evening", "The same, in the evening"],
 ]
 
 [[sections]]
