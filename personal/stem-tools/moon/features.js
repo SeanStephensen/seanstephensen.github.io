@@ -71,3 +71,49 @@ const FEATURES = [
   ["Mare Marginis", "edge", 12.7, 86.52, 358, "Sea of the Edge. It appears only when the eastern edge tips toward us."],
   ["Mare Australe", "edge", -47.77, 91.99, 997, "A patchy sea wrapped around the southeast edge."]
 ];
+
+// More places for the tour and the facts: the far side, the poles and landing sites.
+// Landing sites: published mission coordinates. The basin outline is approximate.
+const FARTHER = [
+  ["Mare Cognitum", "sea", -10.53, -22.31, 350, "Known Sea, just south of the crater Copernicus and its rays."],
+  ["Sinus Aestuum", "sea", 12.1, -8.34, 316, "Seething Bay, a small smooth plain near the end of the Apennine mountains."],
+  ["Reiner Gamma", "relief", 7.39, -58.96, 73, "A bright swirl painted on a flat lava plain, with no height of its own."],
+  ["Rima Hadley", "relief", 25.72, 3.15, 116, "A winding valley at the foot of the Apennine mountains."],
+  ["Ina", "relief", 18.66, 5.3, 3, "A tiny D-shaped hollow with odd, smooth mounds."],
+  ["Messier", "crater", -1.9, 47.65, 14, "A small oval crater with two long rays, like a comet's tail."],
+  ["Wargentin", "crater", -49.53, -60.44, 85, "A crater filled to the brim with lava, so it stands up like a table."],
+  ["Cabeus", "crater", -85.33, -42.13, 101, "A crater near the south pole with permanently dark ground inside."],
+  ["Shackleton", "crater", -89.67, 129.78, 21, "A deep crater right at the south pole."],
+  ["Schrödinger", "crater", -74.73, 132.93, 316, "A huge crater with a ring of mountains inside, near the south pole."],
+  ["Mare Moscoviense", "sea", 27.28, 148.12, 276, "Sea of Muscovy. One of the few dark seas on the far side."],
+  ["Mare Ingenii", "sea", -33.25, 164.83, 282, "Sea of Cleverness, on the far side."],
+  ["Tsiolkovskiy", "crater", -20.38, 128.97, 184, "A far side crater with a very dark lava floor and a bright central peak."],
+  ["Apollo crater", "crater", -35.69, -151.48, 524, "A giant double-ringed crater in the far south."],
+  ["Hertzsprung", "crater", 1.37, -128.66, 536, "One of the largest craters on the far side, worn by later impacts."],
+  ["Korolev", "crater", -4.19, -157.41, 423, "A giant far side crater dotted with smaller ones."],
+  ["Gagarin", "crater", -19.66, 149.35, 262, "A large, very worn far side crater."],
+  ["Mendeleev", "crater", 5.38, 141.17, 325, "A large far side crater with a flat floor."],
+  ["Daedalus", "crater", -5.83, 179.4, 94, "A crater almost at the middle of the far side."],
+  ["Jackson", "crater", 22.05, -163.32, 71, "A bright young far side crater with long rays."],
+  ["Giordano Bruno", "crater", 35.97, 102.89, 22, "A small, very young crater just past the eastern edge."],
+  ["Von Kármán", "crater", -44.45, 176.25, 186, "A flat-floored crater inside the South Pole-Aitken basin."],
+  ["South Pole-Aitken basin", "crater", -53, -169, 2240, "The moon's largest crater. It covers much of the southern far side."],
+  ["Luna 2 site", "site", 29.1, 0.0, 0, "The first human-made object to reach the moon crashed here in 1959."],
+  ["Luna 9 site", "site", 7.08, -64.37, 0, "The first soft landing on the moon, in 1966."],
+  ["Apollo 12 site", "site", -3.01, -23.42, 0, "The second crewed landing, in November 1969."],
+  ["Apollo 14 site", "site", -3.65, -17.47, 0, "The third crewed landing, in 1971."],
+  ["Apollo 15 site", "site", 26.13, 3.63, 0, "The first landing with a car, in 1971."],
+  ["Apollo 16 site", "site", -8.97, 15.5, 0, "A landing in the central highlands, in 1972."],
+  ["Apollo 17 site", "site", 20.19, 30.77, 0, "The last crewed landing so far, in December 1972."],
+  ["Luna 16 site", "site", -0.68, 56.3, 0, "A robot lander scooped up soil here in 1970 and flew it home."],
+  ["Lunokhod 1 site", "site", 38.28, -35.0, 0, "Where the first moon rover rolled off its lander in 1970."],
+  ["Chang'e 3 site", "site", 44.12, -19.51, 0, "China's first moon landing, in 2013."],
+  ["Chang'e 4 site", "site", -45.46, 177.59, 0, "The first soft landing on the far side, in 2019."],
+  ["Chang'e 5 site", "site", 43.06, -51.92, 0, "China's first sample return, in 2020."],
+  ["Chang'e 6 site", "site", -41.64, -153.99, 0, "The first samples from the far side came from here in 2024."],
+  ["Chandrayaan-3 site", "site", -69.37, 32.32, 0, "India's first moon landing, in 2023."],
+  ["SLIM site", "site", -13.32, 25.25, 0, "Japan's first moon landing, in 2024."],
+  ["Odysseus site", "site", -84.9, 12.9, 0, "The first landing by a private company, in 2024."],
+  ["Blue Ghost site", "site", 18.56, 61.81, 0, "A private lander that worked here for two weeks in 2025."]
+];
+const PLACES = [...FEATURES, ...FARTHER];
