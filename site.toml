@@ -35,7 +35,7 @@ kind = "Alarm clock"
 name_note = "From Icelandic for wake."
 notes = "vak"          # concept notes page: notes/vak.toml -> /studio/vak/
 picture = "vak/app-room"   # main picture instead of the turning sketch: assets/vak/app-room-day.jpg, -evening.jpg in dark mode
-picture_caption = "App concept: the room"
+picture_caption = "The app: the room"
 
 [[projects]]
 repo = "keyboard"
