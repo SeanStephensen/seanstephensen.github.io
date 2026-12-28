@@ -134,6 +134,21 @@ def label(p):
     return p.get("name", p["title"])
 
 
+def figure(p):
+    """The picture beside a project: its main picture (light and dark versions) if it has one,
+    else the turning concept sketch (assets/turntable.js)."""
+    if p.get("picture"):
+        src, cap = f'../assets/{p["picture"]}', escape(p.get("picture_caption", ""))
+        return f"""<figure class="shot">
+        <picture><source srcset="{src}-evening.jpg" media="(prefers-color-scheme: dark)">
+        <img src="{src}-day.jpg" alt="{cap} of {escape(label(p))}" width="540" height="1169" loading="lazy"></picture>
+        <figcaption>{cap}</figcaption>
+      </figure>"""
+    return f"""<figure class="model" data-model="{escape(p['repo'])}" data-title="{escape(label(p))}">
+        <canvas role="img"></canvas><figcaption></figcaption>
+      </figure>"""
+
+
 def cards(projects):
     out = []
     for p in projects:
@@ -150,9 +165,7 @@ def cards(projects):
         more = f'\n        <p><a href="{escape(p["notes"])}/">Concept notes, form and function</a></p>' if p.get("notes") else ""
         out.append(f"""
     <article class="project">
-      <figure class="model" data-model="{escape(p['repo'])}" data-title="{escape(label(p))}">
-        <canvas role="img"></canvas><figcaption></figcaption>
-      </figure>
+      {figure(p)}
       <div>
         <h3><a href="{p['url']}">{escape(p.get('name', p['title']))}</a>{kind}</h3>{note}
         <p>{escape(p['desc'])}</p>{more}
@@ -216,6 +229,11 @@ def notes(site, p, here):
             cap = escape(sec.get("caption", ""))
             art = art.replace('role="img">', f'role="img" aria-label="{cap}">', 1)
             fig = f'\n    <figure class="drawing">{art}<figcaption>{cap}</figcaption></figure>'
+        if sec.get("gallery"):
+            shots = "".join(f'\n      <figure><img src="../../assets/{p["notes"]}/{escape(f)}.jpg" alt="{escape(c)}" '
+                            f'width="540" height="1169" loading="lazy"><figcaption>{escape(c)}</figcaption></figure>'
+                            for f, c in sec["gallery"])
+            fig += f'\n    <div class="gallery">{shots}\n    </div>'
         parts.append(f"""
   <section>
     <h2>{escape(sec["heading"])}</h2>{text}{fig}
