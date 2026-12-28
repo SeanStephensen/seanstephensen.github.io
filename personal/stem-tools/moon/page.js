@@ -218,7 +218,9 @@ function stop() { clearInterval(playing); playing = 0; $('play').textContent = '
 $('play').onclick = () => { if (playing) { stop(); draw(); } else { playing = setInterval(() => shiftDays(1), 140); $('play').textContent = 'Pause'; fast = true; } };
 
 // Place
-function setPlace(p) { S.place = p; S.chosen = true; try { localStorage.setItem('moon-place', JSON.stringify(p)); } catch {} draw(); }
+// Tells anything outside this file, such as the app, which place is in use.
+const placed = () => dispatchEvent(new CustomEvent('moon-place', { detail: S.place }));
+function setPlace(p) { S.place = p; S.chosen = true; placed(); try { localStorage.setItem('moon-place', JSON.stringify(p)); } catch {} draw(); }
 // Search ignores accents and punctuation, and knows short forms: "Vernon bc", "Portland OR", "York UK".
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f'’.]/g, '').toLowerCase().replace(/[^\p{L}\p{N}\n]+/gu, ' ');
 let index = null, shorts = null;
@@ -301,7 +303,7 @@ function start(d) {
   let saved; try { saved = JSON.parse(localStorage.getItem('moon-place')); } catch {}
   const good = p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && typeof p.tz === 'string';
   if (d && good(d.place)) Object.assign(S, d); else if (good(saved)) { S.place = saved; S.chosen = true; }
-  S.place ||= homeCity();
+  S.place ||= homeCity(); placed();
   paint(); route();
   new IntersectionObserver(es => { skySeen = es[es.length - 1].isIntersecting; if (skySeen) draw(); }, { rootMargin: '150px' }).observe($('sky'));
   const resize = new ResizeObserver(draw); resize.observe($('disc')); resize.observe($('cycles'));
@@ -310,27 +312,41 @@ function start(d) {
     const lines = t.trim().split('\n'), zones = lines[0].split(';'), regions = lines[1].split(';').map(r => r.split('='));
     shorts = [];
     cities = lines.slice(2).map(l => { const [n, r, lat, lon, z] = l.split('|'); shorts.push(regions[r][1].toLowerCase()); return [`${n}, ${regions[r][0]}`, +lat, +lon, zones[z]]; });
-    index = null; if (!S.chosen) { S.place = homeCity(); draw(); }
+    index = null; if (!S.chosen) { S.place = homeCity(); placed(); draw(); }
     if (!$('cities').hidden || $('city').dataset.typing) suggest(matches($('city').value));
   }).catch(() => {});
   Promise.all([picture.ready, S.chosen ? null : list]).then(() => requestAnimationFrame(() => requestAnimationFrame(Loading.ready)));
 }
 // ---- Moon facts page ----
-const spin = { picture: null, angle: 0, last: 0, on: false };
+// The moon turns slowly. When a fact is about a place, the moon turns to it, stops, and rings it.
+const spin = { picture: null, lat: 0, lon: 0, last: 0, on: false, places: [], from: null, began: 0, drawn: '' };
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const LIGHT = [-.52, .3, .8], TURN = 120;        // light from the upper left; seconds for one full turn
+const TURN = 120;                                // seconds for one full turn
 function spinFrame(now) {
   if (!spin.on) return;
-  if (!still.matches) spin.angle -= Math.min(100, now - spin.last) / 1000 * 2 * Math.PI / TURN;
+  const step = Math.min(100, now - spin.last) / 1000, goal = spin.places.length && Globe.middle(spin.places);
   spin.last = now;
-  const c = Math.cos(spin.angle), s = Math.sin(spin.angle), toEye = [c, s, 0], right = [-s, c, 0], up = [0, 0, 1];
-  const size = Math.hypot(...LIGHT), toSun = [0, 1, 2].map(i => (LIGHT[0] * right[i] + LIGHT[1] * up[i] + LIGHT[2] * toEye[i]) / size);
-  spin.picture.draw({ toEye, right, up, toSun }, .97);
+  let part = 1;
+  if (goal) {
+    part = still.matches ? 1 : clamp((now - spin.began) / 1400, 0, 1);
+    [spin.lat, spin.lon] = Globe.between(spin.from, goal, Globe.ease(part));
+  } else if (!still.matches) { spin.lon -= step * 360 / TURN; spin.lat *= Math.exp(-step * 1.5); } else spin.lat = 0;
+  const key = [spin.lat.toFixed(3), spin.lon.toFixed(3), $('globe').clientWidth, spin.picture.loaded, part, spin.places.map(p => p[0])].join();
+  if (key !== spin.drawn) {
+    spin.drawn = key;
+    const v = Globe.view(spin.lat, spin.lon), size = $('globe').clientWidth;
+    spin.picture.draw(v, .97);
+    const x = Globe.sheet($('rings'), size, size);
+    x.globalAlpha = clamp(part * 3 - 2, 0, 1);
+    Globe.mark(x, v, size / 2 * .97, size, size, spin.places, { ring: true });
+  }
   requestAnimationFrame(spinFrame);
 }
 function nextFact() {
   const f = Facts.next(), box = $('fact');
   $('fact-kind').textContent = f.kind; $('fact-text').textContent = f.text;
+  spin.places = f.places.map(n => PLACES.find(p => p[0] === n)); spin.from = [spin.lat, spin.lon]; spin.began = performance.now();
+  $('fact-tour').hidden = !f.places.length;
   box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
 }
 // ---- Find moon now ----
@@ -345,17 +361,23 @@ const finder = FindMoon({
   near(lat, lon) { const c = nearest(lat, lon); return { name: 'your location', lat, lon, tz: c[3] }; }
 });
 
-// ---- Views: the tool, #moon-facts and #find-moon ----
+// ---- Moon tour ----
+const tour = MoonTour({ back: BACK, still });
+
+// ---- Views: the tool, #moon-facts, #moon-tour and #find-moon ----
+const VIEWS = { '#moon-facts': ['facts', 'Moon facts'], '#moon-tour': ['tour', 'Moon tour'], '#find-moon': ['finder', 'Find moon now'], '': ['page', 'Moon cycles'] };
 let backTo = 0, showing = '';
 function route() {
-  const want = ['#moon-facts', '#find-moon'].includes(location.hash) ? location.hash : '';
+  const want = location.hash in VIEWS ? location.hash : '';
   if (want === showing) return;
   if (!showing) { backTo = scrollY; stop(); }
   if (showing === '#find-moon') finder.close();
+  if (showing === '#moon-tour') tour.close();
   showing = want; spin.on = want === '#moon-facts';
-  $('facts').hidden = !spin.on; $('page').hidden = want !== '';
-  document.title = spin.on ? 'Moon facts' : want ? 'Find moon now' : 'Moon cycles';
+  for (const view of ['#moon-facts', '#moon-tour', '']) $(VIEWS[view][0]).hidden = want !== view;
+  document.title = VIEWS[want][1];
   if (want === '#find-moon') finder.open();
+  if (want === '#moon-tour') tour.open();
   scrollTo(0, want ? 0 : backTo);
   if (!want) return draw();
   if (!spin.on) return;
@@ -367,6 +389,7 @@ function route() {
   spin.last = performance.now(); requestAnimationFrame(spinFrame);
 }
 $('next').onclick = nextFact;
+$('fact-tour').onclick = () => tour.visit(spin.places[0]);
 addEventListener('hashchange', route);
 
 start();

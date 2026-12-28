@@ -1,6 +1,8 @@
 Outside material used by the moon tool
 
 Moon color and height maps: NASA Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data
+Close-up map: LROC mosaic, NASA, Goddard Space Flight Center and Arizona State University, prepared by the USGS
+Heights: NASA, Lunar Orbiter Laser Altimeter
 Feature positions and sizes: IAU/USGS Gazetteer of Planetary Nomenclature
 Cities: GeoNames, geonames.org, CC BY 4.0 (creativecommons.org/licenses/by/4.0), shortened and reformatted
 Calculations: Astronomy Engine by Don Cross, MIT license, notice in astronomy.js

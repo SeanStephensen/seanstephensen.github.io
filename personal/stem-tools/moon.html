@@ -8,7 +8,7 @@
 <link rel="manifest" href="moon/manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Moon">
 <meta name="theme-color" content="#051230">
-<meta name="description" content="See the moon from any place, date and time, with a graph for each of its cycles, 100 moon facts and a camera view that points you to the moon.">
+<meta name="description" content="See the moon from any place, date and time, with a graph for each of its cycles, a moon tour, 195 moon facts and a camera view that points you to the moon.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 /* Colors from Sanzo Wada, A Dictionary of Color Combinations.
@@ -34,13 +34,29 @@ body{margin:0;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transpar
 #facts{min-height:100vh;min-height:100svh;display:grid;grid-template-rows:auto 1fr;padding:0 max(16px,2.5vw) 32px;text-align:center}
 #facts nav{text-align:left}#facts nav a{display:inline-block;padding:14px 0}#facts h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 #facts>div{align-self:center}#next{display:block;width:min(74vw,46vh,420px);aspect-ratio:1;margin:0 auto;padding:0;border:0;border-radius:50%;background:none}
-#globe{display:block;width:100%;height:100%;opacity:0;transition:opacity .5s}#globe.in{opacity:1}
+#globe{display:block;width:100%;height:100%;opacity:0;transition:opacity .5s}#globe.in{opacity:1}#next{position:relative}#rings{position:absolute;inset:0;width:100%;height:100%}#fact-more{min-height:44px;margin:0 auto}#fact-more a{display:inline-block;padding:10px}
 #hint{font-size:14px;color:var(--soft);margin:14px auto 26px}#fact{min-height:9.5em}#fact.in{animation:rise .35s ease-out}
 #fact-kind{font-size:14px;color:var(--mark);margin:0 auto 4px}#fact-text{font-size:20px;line-height:1.45;max-width:34ch;margin:0 auto;text-wrap:balance}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}}@media(prefers-reduced-motion:reduce){#fact.in{animation:none}#globe{transition:none}}
+#tour{position:fixed;inset:0;height:100vh;height:100dvh;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);background:var(--bg);overflow:hidden}
+#tour header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(6px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
+#tour header a{display:inline-block;padding:10px 0}#tour h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+#stage{position:relative;overflow:hidden}#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#tour-names{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#tour-names.held{cursor:grabbing}#tour-names:focus-visible{outline-offset:-3px}
+#tour-side{position:absolute;left:16px;bottom:10px}#tour-zoom{position:absolute;right:16px;bottom:10px;display:grid;gap:6px}#tour-zoom button{width:44px;padding:0;font-size:22px;line-height:1}
+#tour-wait{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;pointer-events:none}
+#tour-card{height:264px;display:flex;flex-direction:column;border-top:1px solid var(--line);padding:12px 16px max(12px,env(safe-area-inset-bottom,0px))}
+#tour-text{flex:1;overflow:auto;overscroll-behavior:contain}#tour-about p{margin-top:8px}
+#tour-steps{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding-top:10px}#tour-back{justify-self:start}#tour-next{justify-self:end}
+#tour-list{position:absolute;z-index:3;top:calc(56px + max(0px,env(safe-area-inset-top,0px) - 6px));right:0;bottom:0;width:min(100%,380px);display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-width:1px 0 0 1px;padding:12px 16px 0}
+#tour-find{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#tour-all{flex:1;overflow:auto;overscroll-behavior:contain;padding-bottom:20px}
+#tour-all button{all:unset;display:block;width:100%;box-sizing:border-box;padding:9px 6px;border-top:1px solid var(--line);cursor:pointer;line-height:1.35}#tour-all button:hover{background:var(--plot)}#tour-all button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#tour-all span{display:block;font-size:14px;color:var(--soft)}
+@media(max-width:480px){#tour-list{width:100%;border-left:0}}
+@media(max-height:460px) and (min-width:560px){#facts{padding-bottom:12px}#facts>div{display:grid;grid-template:auto auto auto/minmax(0,2fr) minmax(0,3fr);column-gap:24px;align-items:center}#next{grid-row:1/3;width:min(100%,62vh)}#hint{grid-area:3/1;margin:8px auto 0}#fact{min-height:0;align-self:end}#fact-more{grid-area:2/2}}
+@media(min-width:800px),(max-height:460px) and (min-width:560px){#tour{grid-template:auto minmax(0,1fr)/minmax(250px,340px) minmax(0,1fr)}#tour header{grid-column:1/-1}#stage{grid-column:2;grid-row:2}#tour-card{grid-column:1;grid-row:2;height:auto;border:0;border-top:1px solid var(--line);border-right:1px solid var(--line);padding-left:max(16px,env(safe-area-inset-left,0px))}}
 .cityrow{display:flex;gap:8px}.cityrow button{flex:none}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,2.5vw)}
-a{color:var(--accent);text-underline-offset:3px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px}.top a{padding:12px 0}
+a{color:var(--accent);text-underline-offset:3px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px}.top nav{display:flex;gap:20px}.top a{padding:12px 0;white-space:nowrap}
 h1{font-size:28px;line-height:1.15;margin:22px 0 14px;font-weight:600}
 h2{font-size:20px;line-height:1.25;margin:0 0 4px;font-weight:600}
 p{margin:0;max-width:68ch}.soft{color:var(--soft);font-size:14px}
@@ -92,6 +108,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
 .bar input{width:100%;padding:0 6px;-webkit-appearance:none;appearance:none}.bar input::-webkit-calendar-picker-indicator{display:none}.bar input::-webkit-date-and-time-value{text-align:left}
 #span{width:100%}#span button{flex:1}}
 @media(max-height:460px){.bar{position:static}}
+@media(max-width:359px){.top nav{gap:12px}}
 @media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
 </style>
 </head>
@@ -106,7 +123,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
 <div id="page">
 <div class="wrap">
   <p style="margin:10px 0 -14px"><a href="./" style="display:inline-block;padding:10px 0">STEM Tools</a></p>
-  <div class="top"><h1>Moon cycles</h1><a href="#moon-facts">Moon facts</a></div>
+  <div class="top"><h1>Moon cycles</h1><nav><a href="#moon-tour">Moon tour</a><a href="#moon-facts">Moon facts</a></nav></div>
   <div class="place">
     <div><label for="city">City or town</label><div class="cityrow"><input id="city" type="text" role="combobox" aria-expanded="false" aria-controls="cities" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Type a city or town"><button id="gps" type="button" hidden>Use my location</button></div><ul id="cities" role="listbox" aria-label="Matching cities" hidden></ul></div>
     <div><label for="lat">Latitude</label><input id="lat" type="number" min="-90" max="90" step="any"></div>
@@ -148,6 +165,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
   <section id="sky"><h2>Where it is in the sky</h2><p class="soft" id="skysay"></p>
     <div id="skyplot" style="margin-top:8px"></div>
     <label for="clock">Time of day</label><input id="clock" type="range" min="0" max="1439" step="1">
+    <div id="app-extras"></div>
     <h2 style="margin:26px 0 10px">How the cycles fit together</h2>
   <div class="notes">
     <div><h3>Light and distance drift apart</h3><p>New moon to new moon takes about 29.5 days. Closest to closest takes about 27.6. They slip by about two days a month and line up again roughly every 14 months, which is when a full moon looks biggest.</p></div>
@@ -157,7 +175,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
   </div>
   </section>
   <section><h2>Coming up</h2><p class="soft">From the chosen date, in local time there. Pick one to jump to it.</p><ul id="events"></ul></section>
-</div><div class="wrap"><p class="soft" style="margin-top:22px">Distances are center to center. Shadows on the moon are strengthened a little so craters are easier to see. When you type coordinates, the time zone comes from the nearest listed city. Moon map: NASA Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data. Feature positions: IAU and USGS. City list: GeoNames (CC BY 4.0). Colors: Sanzo Wada, A Dictionary of Color Combinations, nos. 139 and 232. Compass correction: World Magnetic Model 2025 (NOAA and BGS). Calculations: Astronomy Engine by Don Cross.</p></div></div>
+</div><div class="wrap"><p class="soft" style="margin-top:22px">Distances are center to center. Shadows on the moon are strengthened a little so craters are easier to see. When you type coordinates, the time zone comes from the nearest listed city. Moon map: NASA Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data. Close-up map: NASA, Goddard Space Flight Center and Arizona State University (LROC), prepared by the USGS. Heights: NASA, Lunar Orbiter Laser Altimeter. Feature positions: IAU and USGS. City list: GeoNames (CC BY 4.0). Colors: Sanzo Wada, A Dictionary of Color Combinations, nos. 139 and 232. Compass correction: World Magnetic Model 2025 (NOAA and BGS). Calculations: Astronomy Engine by Don Cross.</p></div></div>
 
 </div>
 <div id="finder" hidden>
@@ -169,21 +187,37 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
     <p class="soft">Your phone will ask to use motion, the camera and your location. The camera picture and your location stay on your phone.</p></div>
   <div id="aim-panel" hidden><p id="aim-say"></p><p id="aim-more"></p><p id="aim-fix" class="soft"></p><p id="aim-voice" role="status"></p></div>
 </div>
+<div id="tour" hidden>
+  <header><nav><a href="#moon-cycles">Back to Moon cycles</a></nav><h1>Moon tour</h1>
+    <button id="tour-places" type="button" aria-expanded="false" aria-controls="tour-list">Places</button></header>
+  <div id="stage"><canvas id="tour-moon"></canvas><canvas id="tour-names" tabindex="0" role="application" aria-label="The moon. Arrow keys turn it, plus and minus zoom."></canvas>
+    <div id="tour-side" class="group"><button type="button" data-lon="0">Near side</button><button type="button" data-lon="180">Far side</button></div>
+    <div id="tour-zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button></div>
+    <p id="tour-wait" class="soft" role="status">Loading the moon</p></div>
+  <section id="tour-card" aria-live="polite"><div id="tour-text"><h2 id="tour-name"></h2><p id="tour-size" class="soft"></p><div id="tour-about"></div></div>
+    <div id="tour-steps"><button id="tour-back" type="button">Back</button><span id="tour-stop" class="soft"></span><button id="tour-next" class="main" type="button">Start the tour</button></div></section>
+  <section id="tour-list" aria-label="Places" hidden><div id="tour-find"><input id="tour-search" type="search" placeholder="Find a place" aria-label="Find a place" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <select id="tour-kind" aria-label="Show on the map"><option value="">All places</option><option value="sea">Seas</option><option value="crater">Craters</option><option value="relief">Mountains and valleys</option><option value="site">Landing sites</option><option value="far">Far side</option></select></div>
+    <ul id="tour-all"></ul></section>
+</div>
 <div id="facts" hidden>
   <nav><a href="#moon-cycles">Back to Moon cycles</a></nav>
   <div><h1>Moon facts</h1>
-    <button id="next" type="button" aria-label="Next moon fact"><canvas id="globe"></canvas></button>
+    <button id="next" type="button" aria-label="Next moon fact"><canvas id="globe"></canvas><canvas id="rings" aria-hidden="true"></canvas></button>
     <p id="hint">Tap moon for next fact</p>
-    <div id="fact" role="status"><p id="fact-kind"></p><p id="fact-text"></p></div></div>
+    <div id="fact" role="status"><p id="fact-kind"></p><p id="fact-text"></p></div>
+    <p id="fact-more"><a id="fact-tour" href="#moon-tour" hidden>See it on the moon tour</a></p></div>
 </div>
-<script src="moon/facts.js?v=203a3f9e"></script>
-<script src="moon/loading.js?v=abf4f3dd"></script>
+<script src="moon/facts.js?v=3418e384"></script>
+<script src="moon/loading.js?v=d8bfcd63"></script>
 <script src="moon/astronomy.js?v=f41139a8"></script>
-<script src="moon/features.js?v=a1b894b9"></script>
+<script src="moon/features.js?v=30a64b4d"></script>
 <script src="moon/moon.js?v=bcd01237"></script>
-<script src="moon/moonpicture.js?v=df4dec8e"></script>
+<script src="moon/moonpicture.js?v=eaf9a4f9"></script>
 <script src="moon/aim.js?v=0c8fd29a"></script>
 <script src="moon/findmoon.js?v=70fb6971"></script>
-<script src="moon/page.js?v=3c49eabd"></script>
+<script src="moon/globe.js?v=c8398605"></script>
+<script src="moon/tour.js?v=92313fc8"></script>
+<script src="moon/page.js?v=0ad0e3b9"></script>
 </body>
 </html>
