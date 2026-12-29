@@ -12,10 +12,25 @@ const EXAMPLES = (() => {
     for (let i = 0; i < n; i++) { const v = at(len) * (1 - frac) + at(len + 1) * frac, o = 0.998 * (v + last) / 2; last = v; line[w] = o; w = (w + 1) % L; y[i] = o * Math.min(1, (n - i) / 2000); }
     return y;
   }
-  const tune = rate => {
-    const x = new Float32Array(rate * 8), rnd = random(7), beat = 0.5;
-    [57, 64, 69, 72, 71, 67, 64, 62, 53, 60, 65, 69, 67, 64, 60, 59].forEach((m, i) => add(x, Math.round(i * beat * rate), string(rate, hz(m), 1.8, rnd)));
-    [45, 41].forEach((m, i) => add(x, i * 4 * rate, string(rate, hz(m), 3.9, rnd, 0.3)));
+  // Well-known tunes, all out of copyright. melody: note then length in beats, - for a rest. bass: the same, an octave or two down.
+  const TUNES = {
+    birthday: { beat: 0.5, melody: 'G4 .75 G4 .25 A4 1 G4 1 C5 1 B4 2 G4 .75 G4 .25 A4 1 G4 1 D5 1 C5 2 G4 .75 G4 .25 G5 1 E5 1 C5 1 B4 1 A4 1 F5 .75 F5 .25 E5 1 C5 1 D5 1 C5 2',
+      bass: '- 1 C3 3 G2 3 G2 3 C3 3 C3 3 F2 3 C3 2 G2 1 C3 2' },
+    jingle: { beat: 0.29, melody: 'E5 1 E5 1 E5 2 E5 1 E5 1 E5 2 E5 1 G5 1 C5 1.5 D5 .5 E5 4 F5 1 F5 1 F5 1.5 F5 .5 F5 1 E5 1 E5 1 E5 .5 E5 .5 E5 1 D5 1 D5 1 E5 1 D5 2 G5 2 E5 1 E5 1 E5 2 E5 1 E5 1 E5 2 E5 1 G5 1 C5 1.5 D5 .5 E5 4 F5 1 F5 1 F5 1.5 F5 .5 F5 1 E5 1 E5 1 E5 .5 E5 .5 G5 1 G5 1 F5 1 D5 1 C5 4',
+      bass: 'C3 4 C3 4 C3 4 C3 4 F2 4 C3 4 D3 4 G2 4 C3 4 C3 4 C3 4 C3 4 F2 4 C3 4 G2 4 C3 4' },
+    joy: { beat: 0.42, melody: 'E5 1 E5 1 F5 1 G5 1 G5 1 F5 1 E5 1 D5 1 C5 1 C5 1 D5 1 E5 1 E5 1.5 D5 .5 D5 2 E5 1 E5 1 F5 1 G5 1 G5 1 F5 1 E5 1 D5 1 C5 1 C5 1 D5 1 E5 1 D5 1.5 C5 .5 C5 2',
+      bass: 'C3 4 G2 4 C3 4 G2 4 C3 4 G2 4 C3 4 G2 2 C3 2' },
+    twinkle: { beat: 0.42, melody: 'C5 1 C5 1 G5 1 G5 1 A5 1 A5 1 G5 2 F5 1 F5 1 E5 1 E5 1 D5 1 D5 1 C5 2 G5 1 G5 1 F5 1 F5 1 E5 1 E5 1 D5 2 G5 1 G5 1 F5 1 F5 1 E5 1 E5 1 D5 2 C5 1 C5 1 G5 1 G5 1 A5 1 A5 1 G5 2 F5 1 F5 1 E5 1 E5 1 D5 1 D5 1 C5 2',
+      bass: 'C3 4 F2 2 C3 2 F2 2 C3 2 G2 2 C3 2 C3 2 F2 2 C3 2 G2 2 C3 2 F2 2 C3 2 G2 2 C3 4 F2 2 C3 2 F2 2 C3 2 G2 2 C3 2' }
+  };
+  const notes = text => { const w = text.split(' '), out = []; let at = 0; for (let i = 0; i < w.length; i += 2) { const len = +w[i + 1]; if (w[i] !== '-') out.push({ at, len, midi: 12 * (+w[i][1] + 1) + 'C.D.EF.G.A.B'.indexOf(w[i][0]) }); at += len; } out.beats = at; return out; };
+  // Plucks vary by chance, so set each note's opening to the same loudness.
+  const even = (y, loud) => { const n = Math.min(y.length, 6000); let e = 0; for (let i = 0; i < n; i++) e += y[i] ** 2; return y.map(v => v * loud * 0.2 / Math.sqrt(e / n)); };
+  const tune = id => rate => {
+    const { beat, melody, bass } = TUNES[id], m = notes(melody), b = notes(bass), x = new Float32Array(Math.round(m.beats * beat * rate)), rnd = random(7);
+    // Each note stops soon after the next begins, so the melody stays clear.
+    for (const n of m) add(x, Math.round(n.at * beat * rate), even(string(rate, hz(n.midi), n.len * beat + 0.12, rnd), 1));
+    for (const n of b) add(x, Math.round(n.at * beat * rate), even(string(rate, hz(n.midi), n.len * beat + 0.12, rnd, 0.3), 0.4));
     return level(x);
   };
   const voice = rate => { // a buzz through moving vowel shapes
@@ -40,7 +55,10 @@ const EXAMPLES = (() => {
   // Whole numbers of cycles per loop, so held sounds repeat without a click.
   const held = (rate, sec, parts) => { const n = rate * sec, x = new Float32Array(n); for (const [f, a, slow = 0] of parts) { const c = Math.round(f * sec); for (let i = 0; i < n; i++) x[i] += a * Math.sin(TAU * c * i / n + c) * (slow ? 0.6 + 0.4 * Math.sin(TAU * slow * i / n + c) : 1); } return level(x, 0.4); };
   return [
-    { id: 'tune', name: 'Plucked tune', make: tune },
+    { id: 'birthday', name: 'Happy Birthday', make: tune('birthday') },
+    { id: 'jingle', name: 'Jingle Bells', make: tune('jingle') },
+    { id: 'joy', name: 'Ode to Joy', make: tune('joy') },
+    { id: 'twinkle', name: 'Twinkle Twinkle', make: tune('twinkle') },
     { id: 'voice', name: 'Singing vowels', make: voice },
     { id: 'drums', name: 'Drum beat', make: drums },
     { id: 'chord', name: 'Slow chord', make: rate => held(rate, 8, [48, 55, 60, 64, 67, 74].flatMap((m, j) => Array.from({ length: 12 }, (_, h) => [hz(m) * (h + 1), 1 / (h + 1) ** 1.3, 1 + (j + h) % 4]))) },
