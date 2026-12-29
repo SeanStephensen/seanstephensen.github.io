@@ -1,4 +1,4 @@
-const VERSION = '4'; // must match data-version in the page
+const VERSION = '5'; // must match data-version in the page
 // A saved copy of an older page can meet this newer script. Then fetch the matching page, once.
 if (document.documentElement.dataset.version !== VERSION && !location.search.includes('fresh=' + VERSION)) location.replace(location.pathname + '?fresh=' + VERSION);
 else {
