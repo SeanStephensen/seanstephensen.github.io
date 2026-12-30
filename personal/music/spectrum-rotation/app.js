@@ -1,4 +1,4 @@
-const VERSION = '5'; // must match data-version in the page
+const VERSION = '6'; // must match data-version in the page
 // A saved copy of an older page can meet this newer script. Then fetch the matching page, once.
 if (document.documentElement.dataset.version !== VERSION && !location.search.includes('fresh=' + VERSION)) location.replace(location.pathname + '?fresh=' + VERSION);
 else {
@@ -35,7 +35,6 @@ const GRAPHS = [
 const FRESH = { ...ROTATION_DEFAULTS, sax: 16, say: 16, saz: 24 };
 const p = { ...FRESH }, saved = store.get();
 for (const s of SETTINGS) { const v = saved[s.k]; if (s.bool ? typeof v === 'boolean' : s.opts ? v in s.opts : Number.isFinite(v)) p[s.k] = s.opts ? v : clamp(v, s.min, s.max); }
-p.ax = 45; // open part-way, so there is something to see
 const spin = { ax: false, ay: false, az: false };
 let ctx = null, node = null, amp = null, meter = null, player = null, quiet = null, playing = false, busy = false, startedAt = 0, buffer = null, custom = null, view = null, needle = 0, cam = -28;
 const RATE = 44100, made = {}, example = (id, rate) => made[id + rate] ||= EXAMPLES.find(e => e.id === id).make(rate);
@@ -53,7 +52,7 @@ function engineParams() { const q = { ...p }; for (const a of AXES) delete q['s'
 let last = '';
 function send() {
   const q = engineParams(), now = JSON.stringify(q); if (now === last) return; last = now;
-  if (node && playing) node.port.postMessage(q); else if (still) { still.set(q); still.place(); still.draw(); view = still.view(); }
+  if (node && playing) node.port.postMessage(q); else if (still) { still.set(q); still.place(); still.draw(); still.gain = still.loudness(); view = still.view(); }
 }
 
 function warn(t) { $('warn').textContent = t || ''; $('warn').hidden = !t; }
@@ -165,6 +164,24 @@ for (const a of AXES) {
   $('spin-' + a.k).onclick = () => { spin[a.k] = !spin[a.k]; };
 }
 
+// The blend knob sweeps from 7 o'clock (0) to 5 o'clock (100).
+{
+  const box = document.createElement('div'), SWEEP = 270, at = v => (v - 0.5) * SWEEP; box.className = 'turn blend';
+  const ticks = Array.from({ length: 21 }, (_, i) => i % 10 ? `<path d="M${point(at(i / 20), 58)}L${point(at(i / 20), i % 5 ? 62 : 65)}" stroke="#77786f" stroke-width="1"/>` : '').join('');
+  box.innerHTML = `<h3 id="h-blend">Blend</h3><p>Original and transformed together</p>
+<svg class="dial" viewBox="-8 -4 176 168" id="blend" role="slider" tabindex="0" aria-labelledby="h-blend" aria-valuemin="0" aria-valuemax="100">
+<g fill="none">${ticks}</g>${[0, 50, 100].map(v => { const [x, y] = point(at(v / 100), 70); return `<text data-d="${v}" x="${x}" y="${+y + 5}" text-anchor="middle">${v}</text>`; }).join('')}
+<g class="turning"><circle cx="80" cy="80" r="50" fill="#1b1c1a" stroke="#55564f"/><circle cx="80" cy="80" r="37" fill="#30312e"/><path d="M80 34V58" stroke="#f3f0e8" stroke-width="3" stroke-linecap="round"/></g></svg><output id="o-blend"></output><div class="jump"><button id="reset-blend" aria-label="Reset blend to transformed only">Reset</button><button id="blend-0" aria-label="Original only">Original</button><button id="blend-50" aria-label="Half and half">Half</button></div>`;
+  $('turns').append(box); const dial = $('blend'); let from = 0, grab = false;
+  const angle = e => { const r = dial.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) / D; };
+  const set = v => { p.blend = clamp(v, 0, 1); dial.querySelector('.turning').setAttribute('transform', `rotate(${at(p.blend).toFixed(1)} 80 80)`); const n = Math.round(p.blend * 100), t = n === 100 ? 'Transformed' : n === 0 ? 'Original' : n + '%'; $('o-blend').textContent = t; dial.setAttribute('aria-valuenow', n); dial.setAttribute('aria-valuetext', n + ' percent transformed'); };
+  dial.onpointerdown = e => { if (e.target.dataset.d) return set(e.target.dataset.d / 100); grab = true; from = angle(e); dial.setPointerCapture(e.pointerId); };
+  dial.onpointermove = e => { if (!grab) return; const n = angle(e), d = ((n - from + 540) % 360) - 180; from = n; set(p.blend + d / SWEEP); };
+  dial.onpointerup = dial.onpointercancel = () => { grab = false; };
+  dial.onkeydown = e => { const s = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key]; if (s) set(p.blend + s / 100); else if (e.key === 'Home') set(0); else if (e.key === 'End') set(1); else return; e.preventDefault(); };
+  $('reset-blend').onclick = () => set(1); $('blend-0').onclick = () => set(0); $('blend-50').onclick = () => set(0.5); set(1);
+}
+
 function settings() {
   $('set').replaceChildren(...SETTINGS.filter(s => !s.need || s.need(p)).map(s => {
     const l = document.createElement('label'), top = document.createElement('span'), val = document.createElement('b'); top.append(s.name, val); l.append(top); let c;
@@ -268,7 +285,7 @@ function frame(t) {
   send(); const M = p.bypass ? rotationMatrix(0, 0, 0) : rotationMatrix(p.ax, p.ay, p.az); for (const q of GRAPHS) drawGraph(q, M); drawDeep(M);
   let db = -60; if (playing && meter) { meter.getByteTimeDomainData(buf); let s = 0; for (const x of buf) s += (x - 128) ** 2; db = 20 * Math.log10(Math.sqrt(s / buf.length) / 128 * 1.414 + 1e-4); }
   needle += (clamp((db + 40) / 40, 0, 1) - needle) * Math.min(1, dt * 9); $('needle').style.transform = `scaleX(${needle.toFixed(3)})`;
-  if (t - said > 200) { said = t; if (take) { const n = Math.floor(take.length * 1024 / ctx.sampleRate); $('rec').textContent = `Stop recording ${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; } const d = describe(); if ($('say').textContent !== d) $('say').textContent = d; }
+  if (t - said > 200) { said = t; if (take) { const n = Math.floor(take.length * 1024 / ctx.sampleRate); $('rec').textContent = `Stop recording ${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; } const mixed = Math.round((1 - p.blend) * 100), d = describe() + (mixed && !p.bypass ? ` Mixed with ${mixed}% original.` : ''); if ($('say').textContent !== d) $('say').textContent = d; }
   requestAnimationFrame(frame);
 }
 settings(); freshStill(); buttons(); requestAnimationFrame(t => { then = t; frame(t); });
