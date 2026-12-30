@@ -1,0 +1,73 @@
+# Vak's product page, published at /studio/vak/. Phase and GitHub link come from the alarm-clock repo.
+# Rules: public phase names only, no personal details, nothing stated as working until it's been built and tested.
+# Scene kinds and picture sizes: see product() in build.py. Pictures are in assets/vak/; replace a file to swap one.
+theme = "dark"
+tagline = "An alarm clock that wakes you with light."
+note = "The pictures are computer renders of the current design. Nothing has been built yet, so details will change."
+
+[[scenes]]
+kind = "steps"        # the picture stays put and changes as you scroll
+opening = true        # first scene: carries the name and tagline
+fit = "cover"
+colour = "#0B0F17"
+size = [1360, 1360]
+alt = "Vak on a bedside shelf before dawn, its screen brightening from 6:00 to 6:30"
+steps = [
+  ["dawn0", "Scroll to start the morning"],
+  ["dawn1", "The screen is the sunrise. It starts dim and warm."],
+  ["dawn2", "Then it slowly fills the wall behind it."],
+  ["dawn3", "Sound comes last, if you still need it."],
+]
+
+[[scenes]]
+kind = "frames"       # a short film that plays as you scroll
+heading = "Tip it to stop it"
+colour = "#A9BDC6"
+ink = "dark"
+fit = "cover"
+size = [760, 760]
+frames = "tip"
+count = 29
+alt = "Vak tipping back from upright, rocking, and settling at an angle"
+steps = [
+  "One edge is round. That's the way it tips.",
+  "Push it back and it rocks, then settles.",
+  "Going from one rest to the other stops the alarm. A bump doesn't.",
+]
+
+[[scenes]]
+kind = "steps"
+heading = "Lights that hide"
+colour = "#0E1A21"
+fit = "cover"
+size = [1280, 1280]
+alt = "Vak in the evening with its hidden lights off, then warm, then green"
+steps = [
+  ["glow-off", "Switched off, it's a plain block."],
+  ["glow-warm", "Seven lights shine through the top. Two more wash the wall."],
+  ["glow-cool", "You choose the colour, and what each light means."],
+]
+
+[[scenes]]
+kind = "pair"
+heading = "Stop one, the other still rings"
+text = "Put a second Vak in the kitchen. Stopping the one by your bed leaves it set, so you have a reason to get up."
+size = [900, 900]
+pictures = [["room-bed", "Bedroom, 6:31. Stopped."], ["room-kitchen", "Kitchen, 6:45. Your turn."]]
+
+[[scenes]]
+kind = "phones"
+heading = "Each morning is a stack of stones"
+text = "In the app, every stone is one step: a sunrise, a chime, a note to yourself. Tap a stone to change it."
+size = [540, 1169]
+pictures = [["app-cairns-evening", "Your alarms"], ["app-cairn-evening", "One morning"], ["app-stone-evening", "One step"], ["app-room-evening", "The room, as it is now"]]
+
+[[scenes]]
+kind = "facts"
+heading = "Also in the design"
+facts = [
+  ["Battery powered", "Charges by USB-C, and works while it does."],
+  ["Rings without Wi-Fi", "It keeps the last alarms it was given."],
+  ["No account", "Your alarms and calendars stay yours."],
+  ["Paper-like screen", "4.2 inches, easy on the eyes at night."],
+]

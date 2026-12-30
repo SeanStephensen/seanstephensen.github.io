@@ -39,11 +39,12 @@
     const go = i => { const a = links[i]; if (a) { remember(a.href); location.href = a.href; } };
 
     // Swipe: a clear sideways flick (60 px, mostly horizontal), not from the screen edge,
-    // where the browser's own back gesture lives.
+    // where the browser's own back gesture lives, and not on something that itself moves
+    // sideways (data-noswipe).
     let x0 = null, y0 = 0, t0 = 0;
     addEventListener("touchstart", e => {
       const t = e.touches[0];
-      x0 = e.touches.length === 1 && t.clientX > 24 && t.clientX < innerWidth - 24 ? t.clientX : null;
+      x0 = e.touches.length === 1 && !e.target.closest("[data-noswipe]") && t.clientX > 24 && t.clientX < innerWidth - 24 ? t.clientX : null;
       y0 = t.clientY; t0 = Date.now();
     }, { passive: true });
     addEventListener("touchend", e => {
@@ -56,7 +57,7 @@
 
     // Keyboard: left and right arrows, when not typing in a field.
     addEventListener("keydown", e => {
-      if (e.altKey || e.ctrlKey || e.metaKey || /input|textarea|select/i.test(e.target.tagName)) return;
+      if (e.target.closest("[data-noswipe]") || e.altKey || e.ctrlKey || e.metaKey || /input|textarea|select/i.test(e.target.tagName)) return;
       if (e.key === "ArrowRight") go(here + 1);
       if (e.key === "ArrowLeft") go(here - 1);
     });

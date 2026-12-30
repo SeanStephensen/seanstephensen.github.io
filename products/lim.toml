@@ -1,0 +1,83 @@
+# Lim's product page, published at /studio/lim/. Phase and GitHub link come from the keyboard repo.
+# Same rules and fields as products/vak.toml. Pictures are in assets/lim/; replace a file to swap one.
+theme = "studio"
+tagline = "A split keyboard with the mouse built in."
+note = "The pictures are computer renders of the current design. Nothing has been built yet, so details will change."
+legal = "MagSafe is a trademark of Apple Inc. Lim is not made, approved or sponsored by Apple."
+
+[[scenes]]
+kind = "picture"
+opening = true
+colour = "#356650"
+size = [1800, 1013]
+tall = [1080, 1350]   # a second file, <name>-tall, for phones
+picture = "hero"
+alt = "Both halves of Lim on a green desk: pale keys, a green Escape key and a clay-coloured left click key"
+
+[[scenes]]
+kind = "pair"
+heading = "Point without reaching"
+text = "A small stick sits between the keys on each half. Your hands never leave them."
+size = [900, 900]
+pictures = [["stick-l", "Left stick scrolls."], ["stick-r", "Right stick moves the pointer."]]
+
+[[scenes]]
+kind = "picture"
+heading = "Bent to meet your thumbs"
+text = "The case folds down at the front like a single sheet of metal. Each thumb gets four keys, and you decide what they do."
+colour = "#3B6B55"
+size = [1440, 1080]
+picture = "thumb"
+alt = "The right half of Lim, with four hexagon thumb keys on a part of the case that bends down"
+
+[[scenes]]
+kind = "picture"
+heading = "Hexagons, only where they help"
+text = "The thumb keys nest like honeycomb. The square keys above lose a corner to let them in close."
+colour = "#3B6B55"
+size = [1190, 1020]
+picture = "nest"
+alt = "Close view of the thumb keys fitting into the cut corners of the bottom row"
+
+[[scenes]]
+kind = "steps"
+heading = "Quiet until it matters"
+colour = "#17352A"
+fit = "cover"
+size = [1050, 1050]
+alt = "Lim's small hexagon screen, with seven hidden lights below it turning on"
+steps = [
+  ["light-off", "A small screen shows what's next."],
+  ["light-on", "Seven lights sit under the case. You see them only when something needs you."],
+]
+
+[[scenes]]
+kind = "steps"
+heading = "Three ways to sit"
+colour = "#48705D"
+size = [1440, 810]
+alt = "Lim on two stands, then flat on a desk, then tented on a desk"
+steps = [
+  ["sit-stand", "On a pair of MagSafe-compatible stands."],
+  ["sit-flat", "On the desk, with one small magnetic foot under each half."],
+  ["sit-tent", "Or move the foot, and the middle lifts."],
+]
+
+[[scenes]]
+kind = "picture"
+heading = "Thin all the way through"
+text = "About 14 mm of case, from the back edge to the thumbs."
+colour = "#47705D"
+size = [1440, 720]
+picture = "side"
+alt = "The right half of Lim from its inner side, showing the thin case and the bend"
+
+[[scenes]]
+kind = "facts"
+heading = "Also in the design"
+facts = [
+  ["Quiet switches", "Chosen for calls and shared rooms. They pull out without soldering."],
+  ["Letters where you expect", "The familiar layout, split in two."],
+  ["Nothing to install", "Plug in by USB-C. Every key is set in software."],
+  ["Made to be opened", "Held together with screws, not glue."],
+]
