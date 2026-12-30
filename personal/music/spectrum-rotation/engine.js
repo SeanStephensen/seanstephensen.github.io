@@ -16,6 +16,7 @@ const DEFAULTS = {
   fit: 'rescale',             // rescale: shrink and slide to stay in range, cut: drop what leaves
   overlap: 'high',            // high, low or mean, where one frequency has several amplitudes
   phase: 'auto',              // auto, source or random
+  blend: 1,                   // 0: only the source, 1: only the turned sound, between: both
   match: true, freeze: false, bypass: false
 };
 
@@ -57,7 +58,7 @@ class SpectrumRotator {
     this.out = f64(h); this.from = f64(h); this.slope = f64(h); this.count = f64(h); this.lin = f64(h); this.phi = f64(h); this.old = f64(h);
     this.loud = f64(h);
     for (let k = 1; k < h; k++) { const f2 = (k * rate / size) ** 2; this.loud[k] = ((12194 ** 2 * f2 * f2) / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2))) ** 2; }
-    this.gain = 1; this.centre = null; this.mean = 0; this.wait = f64(this.hop); this.waitNeed = 1; this.edge = 1;
+    this.gain = 1; this.centre = null; this.mean = 0; this.wait = f64(this.hop); this.waitNeed = 1; this.edge = 1; this.mix = 1;
     this.fitted = { sx: 1, ox: 0, sy: 1, oy: 0 }; this.ready = false; this.set({});
   }
   set(p) {
@@ -76,11 +77,7 @@ class SpectrumRotator {
     const { n, hop, half, re, im } = this, p = this.p;
     this.input.copyWithin(0, hop); this.input.set(input, n - hop);
     this.analyse(); this.place(); this.draw(); this.phases();
-    // Match how loud the source is, weighted roughly as the ear hears it.
-    let a = 0, b = 0;
-    for (let k = this.first; k <= this.end; k++) { a += this.mag[k] ** 2 * this.loud[k]; b += this.lin[k] ** 2 * this.loud[k]; }
-    const plain = p.bypass || this.plain, want = p.match && !plain && b > 1e-16 ? clamp(Math.sqrt(a / b), 1e-4, 300) : 1;
-    this.gain += (want - this.gain) * (want < this.gain ? 0.7 : 0.35);
+    this.gain += (this.loudness() - this.gain) * (this.wanted < this.gain ? 0.7 : 0.35);
     re.fill(0); im.fill(0);
     for (let k = this.first; k <= this.end; k++) {
       const m = this.lin[k] * this.gain * n / 4; if (!m) continue;
@@ -89,12 +86,23 @@ class SpectrumRotator {
     }
     this.fft.run(re, im);
     for (let i = 0; i < n; i++) this.tail[i] += re[(i + half) % n] / n * this.win[i] / 1.5;
+    // Blend with the source. The oldest hop of input lines up with this hop of output, so the two never echo.
+    const mix = p.bypass ? 1 : clamp(p.blend, 0, 1);
+    if (mix < 1 || this.mix < 1) for (let i = 0; i < hop; i++) { const w = this.mix + (mix - this.mix) * i / hop; this.tail[i] = w * this.tail[i] + (1 - w) * this.input[i]; }
+    this.mix = mix;
     // Limiter with one hop of look-ahead: the output can never pass full scale.
     let peak = 0; for (let i = 0; i < hop; i++) peak = Math.max(peak, Math.abs(this.tail[i]));
     const need = Math.min(1, 0.9 / Math.max(1e-9, peak)), next = Math.min(need, this.waitNeed, this.edge + 0.08);
     for (let i = 0; i < hop; i++) output[i] = this.wait[i] * (this.edge + (next - this.edge) * i / hop);
     this.edge = next; this.waitNeed = need;
     this.wait.set(this.tail.subarray(0, hop)); this.tail.copyWithin(0, hop); this.tail.fill(0, n - hop);
+  }
+
+  // The gain that makes the turned sound as loud as the source, weighted roughly as the ear hears it.
+  loudness() {
+    let a = 0, b = 0;
+    for (let k = this.first; k <= this.end; k++) { a += this.mag[k] ** 2 * this.loud[k]; b += this.lin[k] ** 2 * this.loud[k]; }
+    return this.wanted = this.p.match && !this.p.bypass && !this.plain && b > 1e-16 ? clamp(Math.sqrt(a / b), 1e-4, 300) : 1;
   }
 
   analyse() {
@@ -191,20 +199,30 @@ class SpectrumRotator {
     }
   }
 
+  // The output curve with the source mixed in. The turned sound is played at a matched loudness, so once
+  // there is source to compare it with, draw it at that loudness too.
+  blended() {
+    const dry = this.p.bypass ? 0 : 1 - clamp(this.p.blend, 0, 1); if (!dry) return this.out;
+    const both = this.both ||= new Float64Array(this.half + 1), g = (1 - dry) * this.gain ** Math.min(1, dry * 4);
+    for (let k = this.first; k <= this.end; k++) both[k] = this.toY(dry * this.mag[k] + g * (this.out[k] > 0 ? this.toMag(this.out[k]) : 0));
+    return both;
+  }
+
   // Everything the pictures need, thinned to `size` columns.
   // curve: across, highest and lowest amplitude for each column that has any. heard: one height per column, -1 for none.
   view(size = 180) {
     const { first, end, u, y } = this, curve = [], heard = new Float32Array(size).fill(-1); let cell = -1, sum = 0, n = 0, hi = 0, lo = 0;
+    const out = this.blended();
     const flush = () => { if (n) curve.push(sum / n, hi, lo); };
     for (let k = first; k <= end; k++) {
       const c = Math.floor(u[k] * size); if (c !== cell) { flush(); cell = c; sum = n = 0; hi = lo = y[k]; }
       sum += u[k]; n++; if (y[k] > hi) hi = y[k]; if (y[k] < lo) lo = y[k];
-      const i = Math.min(size - 1, c); if (this.out[k] > heard[i]) heard[i] = this.out[k];
+      const i = Math.min(size - 1, c); if (out[k] > heard[i]) heard[i] = out[k];
     }
     flush();
     // Low bins are further apart than the columns, so join them up.
-    for (let k = first; k < end && (u[k + 1] - u[k]) * size > 1; k++) if (this.out[k] >= 0 && this.out[k + 1] >= 0)
-      for (let i = Math.floor(u[k] * size) + 1; i < Math.floor(u[k + 1] * size); i++) heard[i] = this.out[k] + (this.out[k + 1] - this.out[k]) * ((i + 0.5) / size - u[k]) / (u[k + 1] - u[k]);
+    for (let k = first; k < end && (u[k + 1] - u[k]) * size > 1; k++) if (out[k] >= 0 && out[k + 1] >= 0)
+      for (let i = Math.floor(u[k] * size) + 1; i < Math.floor(u[k + 1] * size); i++) heard[i] = out[k] + (out[k + 1] - out[k]) * ((i + 0.5) / size - u[k]) / (u[k + 1] - u[k]);
     return { curve: new Float32Array(curve), heard, pu: this.pu, mean: this.mean, pivotHz: this.toHz(this.pu), ...this.fitted, gain: this.gain };
   }
 }
