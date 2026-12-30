@@ -10,8 +10,11 @@ A plain personal site that keeps itself current with almost no owner input. Stud
 ## How it works
 - `site.toml` is the only hand-edited file (name, tagline, about, links, project list).
 - `build.py` pulls each project's title, description and stage from its public repo (README first paragraph, `docs/status.toml`).
+- Product pages (`/studio/vak/`, `/studio/lim/`) are `products/<page>.toml`: a list of scenes, each a picture and a line or two. Pictures are in `assets/<page>/` and are swapped by replacing the file; the phase and progress come from the product repo. `assets/product.js` runs the scroll scenes, with a plain version for reduced motion or no JavaScript. The studio picture is `assets/studio/scene.webp` (and `scene-tall.webp` for phones); a product's link box is `scene` in `site.toml`.
+- Pictures are rendered in Blender. Scripts, and how to run them: the Design Studio project's files, `website/product-pictures/`.
 - `.github/workflows/pages.yml` rebuilds daily and on push, and deploys to GitHub Pages.
 - When a new product repo is created, add a `[[projects]]` entry.
+- Copy rule (owner, 2026-12-30): product design is a hobby on the home page, no mention of running a studio; elsewhere talk about the product, never "I designed" or "my own hardware", and add no disclaimers.
 - Personal pages (Music, Games...) are `[[pages]]` entries in `site.toml`, built by the same `page()` template; extra files in `personal/<slug>/`. `assets/slide.js` reads the nav order from `<meta name="page-order">`.
 
 ## Decisions

@@ -46,18 +46,6 @@ nav { display: flex; gap: 1.25rem; margin-bottom: 2.5rem; font-size: .95rem; }
 nav a { color: var(--mid); text-decoration: none; }
 nav a:hover { color: var(--accent); text-decoration: underline; }
 nav a[aria-current] { color: var(--current); font-weight: 600; text-decoration: underline 2px var(--current); text-underline-offset: .35em; }
-/* Concept notes pages: line drawings inlined as SVG, coloured by the theme. */
-.drawing { margin: 1.25rem 0 0; }
-.drawing svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }   /* natural size: one scale for every drawing */
-.drawing figcaption { font-size: .85rem; color: var(--mid); text-align: center; margin-top: .4rem; }
-/* Phone-screen pictures: a project's main picture, and the gallery on a notes page. */
-.shot { margin: 0; text-align: center; }
-.shot img, .gallery img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
-.shot img { max-width: 8.5rem; margin: 0 auto; }
-.shot figcaption, .gallery figcaption { font-size: .8rem; color: var(--mid); margin-top: .35rem; text-align: center; }
-.gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem .75rem; margin-top: 1.25rem; }
-.gallery figure { margin: 0; }
-@media (max-width: 34rem) { .shot img { max-width: 11rem; } .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Personal pages, dark: Muted dark. */
 @media (prefers-color-scheme: dark) {
   :root { --ink: #F3F0E8; --mid: #A2A19B; --line: #40403D; --paper: #1E1F1D;
@@ -109,3 +97,126 @@ html:active-view-transition-type(backwards)::view-transition-new(root) { animati
 nav { flex-wrap: wrap; row-gap: .25rem; }
 nav a { white-space: nowrap; }
 @media (max-width: 24rem) { nav { gap: .25rem .9rem; font-size: .9rem; } }
+
+/* Home: the name, a string you can pluck (assets/string.js), and a door to each page. */
+.home header { border: 0; padding: 0; }
+.home h1 { font-size: 2.1rem; letter-spacing: -.01em; }
+.string { display: block; width: 100%; height: 7rem; margin: 1.25rem 0 .75rem; color: var(--accent); cursor: pointer; touch-action: pan-y; }
+.doors { list-style: none; margin: 2.5rem 0 0; padding: 0; }
+.doors li { border-top: 1px solid var(--line); position: relative; display: flex; flex-wrap: wrap; gap: 0 1.25rem; padding: .95rem 0; }
+.doors a { flex: 0 0 9rem; font-weight: 600; color: var(--ink); text-decoration: none; }
+.doors a::after { content: ""; position: absolute; inset: 0; }
+.doors span { flex: 1 1 14rem; color: var(--mid); }
+.doors li:hover a { color: var(--accent); text-decoration: underline; }
+
+/* Wide pages: the studio page and the product pages run edge to edge; text keeps its column. */
+body.wide { max-width: none; padding: 3rem 0 2rem; overflow-x: clip; }
+.wide > nav, .wide > header, .wide > footer, .wide .list, .wide .end { width: min(100% - 2.5rem, 37.5rem); margin-left: auto; margin-right: auto; }
+.wide > nav { margin-bottom: 2.5rem; }
+
+/* Studio picture. Each product is one link: its box covers the product, its label sits on top. */
+.desk { position: relative; width: min(100%, 90rem); margin: 2rem auto 0; }
+.desk img { display: block; width: 100%; height: auto; }
+.desk a { position: absolute; left: var(--wide0); top: var(--wide1); width: var(--wide2); height: var(--wide3); display: flex; justify-content: center; align-items: flex-end; text-decoration: none; border-radius: 12px; }
+.desk a.above { align-items: flex-start; }
+.desk a span { transform: translateY(55%); padding: .6rem 1rem; min-height: 2.75rem; border-radius: 1.4rem; background: #1E1F1D; color: #F3F0E8; font-size: .95rem; line-height: 1.55rem; white-space: nowrap; transition: background .2s; }
+.desk a.above span { transform: translateY(-115%); }
+.desk a:hover span, .desk a:focus-visible span { background: #2F5D4A; }
+.desk a:focus-visible { outline: 3px solid #1E1F1D; outline-offset: -3px; }
+@media (max-width: 44rem) { .desk a:not(.above) span { transform: translateY(115%); } .desk a { left: var(--tall0); top: var(--tall1); width: var(--tall2); height: var(--tall3); } }
+
+/* Product pages: a column of scenes. */
+.product > nav { margin-bottom: 1.5rem; }
+.product main { font-size: 1.2rem; }
+.scene { position: relative; background: var(--bg, transparent); color: #F3F0E8; }
+.scene h2 { margin: 0; font-size: clamp(1.9rem, 5.2vw, 3.2rem); line-height: 1.12; letter-spacing: -.015em; text-transform: none; color: inherit; font-weight: 600; text-wrap: balance; }
+.scene p, .scene figcaption, .scene li { text-wrap: balance; }
+.scene img { display: block; width: 100%; height: auto; }
+.scene figure { margin: 0; }
+.scene.pair, .scene.phones, .scene.facts { color: var(--ink); }
+.scene.on-light { color: #1E1F1D; }
+.words { width: min(100% - 2.5rem, 44rem); margin: 0 auto; padding: clamp(4rem, 11vh, 7rem) 0 2rem; text-align: center; }
+.words p { margin: .9rem 0 0; }
+.title h1 { line-height: 0; }
+.title h1 svg { height: clamp(4.2rem, 11vw, 7rem); width: auto; }
+.title p { margin: .4rem 0 0; font-size: clamp(1.2rem, 2.6vw, 1.6rem); }
+.title .phase { font-size: .95rem; opacity: .85; margin-top: .5rem; }
+
+/* Picture scenes run edge to edge; the top of the picture melts into the scene's colour under the words. */
+.scene.picture .words { position: relative; z-index: 1; padding-bottom: 0; }
+.scene.picture img { margin: 0 auto; max-height: 92vh; object-fit: cover; -webkit-mask: linear-gradient(#0000, #000 22%); mask: linear-gradient(#0000, #000 22%); }
+.scene.opening.picture .words { padding-top: clamp(2rem, 6vh, 3.5rem); }
+.scene.opening.picture img { margin-top: clamp(-7rem, -8vw, -3rem); }
+
+.row { width: min(100% - 2.5rem, 64rem); margin: 1rem auto 0; padding-bottom: clamp(4rem, 11vh, 7rem); display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.row img { border-radius: 14px; }
+.row figcaption { margin-top: .7rem; font-size: 1.05rem; text-align: center; }
+@media (max-width: 44rem) { .pair .row { grid-template-columns: 1fr; gap: 1.75rem; } }
+.phones .row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.phones img { border: 1px solid var(--line); border-radius: 22px; }
+@media (max-width: 44rem) {
+  .phones .row { width: 100%; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 1rem; padding-left: 17vw; padding-right: 17vw; }
+  .phones figure { flex: 0 0 66vw; scroll-snap-align: center; }
+}
+dl { width: min(100% - 2.5rem, 44rem); margin: 1rem auto 0; padding-bottom: 3rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem 2.5rem; }
+dt { font-weight: 600; }
+dd { margin: .2rem 0 0; color: var(--mid); font-size: 1.05rem; }
+@media (max-width: 34rem) { dl { grid-template-columns: 1fr; gap: 1.25rem; } }
+.end { padding: 2rem 0; border-top: 1px solid var(--line); font-size: 1.05rem; }
+.end h2 { margin-top: 1rem; }
+.product > footer { margin-top: 1rem; }
+
+/* Scenes that move with scrolling. Plain version first: every picture, one after the other. */
+.pin { padding: clamp(4rem, 11vh, 7rem) 1.25rem; text-align: center; }
+.film { width: min(100%, 60rem); margin: 1.5rem auto 0; position: relative; }
+.film canvas { display: none; }
+.film figure + figure { margin-top: 1.5rem; }
+.film figcaption, .lines { margin: .9rem auto 0; padding: 0; list-style: none; }
+.opening figure:first-child figcaption { display: none; }
+.cover .title { margin-bottom: 1rem; }
+/* html.scrub is set by assets/product.js unless the visitor asked for less motion. */
+.scrub .steps, .scrub .frames { height: calc(var(--n) * 90vh + 20vh); }
+.scrub .pin { position: sticky; top: 0; height: 100vh; height: 100svh; padding: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem; }
+.scrub .pin h2 { padding: 0 1.25rem; }
+.scrub .film { flex: none; margin: 0; aspect-ratio: var(--r); width: max(min(100vw, 34rem), min(100vw, 76rem, (100svh - 13rem) * var(--r))); }
+.scrub .film figure { position: absolute; inset: 0; margin: 0; }
+.scrub .film img { width: 100%; height: 100%; object-fit: cover; }
+.scrub .film canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+.scrub .film.ready > img { visibility: hidden; }
+.lines { position: relative; }
+.scrub .lines { width: min(100% - 2.5rem, 34rem); height: 4.8rem; margin: 0; font-size: 1.3rem; line-height: 1.4; }
+.scrub .lines li { position: absolute; inset: 0; opacity: 0; transition: opacity .35s; }
+.scrub .lines li.on { opacity: 1; }
+/* A cover scene fills the screen: heading over the top of the picture, or with the lines at the bottom if it's dark. */
+.scrub .cover .film { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.scrub .cover .film canvas { object-fit: cover; }
+.scrub .cover h2, .scrub .cover .title, .scrub .cover .lines { position: absolute; z-index: 1; left: 1.25rem; right: 1.25rem; margin: 0 auto; }
+.scrub .cover .title, .scrub .cover.on-light h2 { top: 10svh; }
+.scrub .cover h2 { bottom: calc(6svh + 5.6rem); }
+.scrub .cover.on-light h2 { bottom: auto; }
+.scrub .cover .lines { bottom: 6svh; }
+.scrub .cover:not(.on-light) .film::after { content: ""; position: absolute; inset: 48% 0 0; background: linear-gradient(#0000, color-mix(in srgb, var(--bg) 94%, #0000) 55%); }
+/* Wide screens: words on the left, picture on the right, melting into the scene's colour between them. */
+@media (min-width: 56rem) and (min-aspect-ratio: 1/1) {
+  .scrub .cover .film { left: auto; right: 0; width: 72%; -webkit-mask: linear-gradient(90deg, #0000, #000 38%); mask: linear-gradient(90deg, #0000, #000 38%); }
+  .scrub .cover:not(.on-light) .film::after { content: none; }
+  .scrub .cover h2, .scrub .cover .title, .scrub .cover .lines { left: max(2.5rem, 50vw - 40rem); right: auto; width: 32vw; max-width: 25rem; text-align: left; }
+  .scrub .cover .title { top: auto; bottom: 48svh; }
+  .scrub .cover h2, .scrub .cover.on-light h2 { top: auto; bottom: 51svh; }
+  .scrub .cover h2 { padding: 0; }
+  .scrub .cover .lines { bottom: auto; top: 52svh; height: 6rem; }
+  .scrub .opening .lines { top: 57svh; }
+  .scrub .cover .lines li { text-wrap: pretty; }
+}
+@media (min-width: 56rem) {
+  .scene.picture:not(.opening) img { margin-top: 0; -webkit-mask: linear-gradient(#0000, #000 9%); mask: linear-gradient(#0000, #000 9%); }
+  .scene.opening.picture img { margin-top: -4rem; -webkit-mask: linear-gradient(#0000, #000 12%); mask: linear-gradient(#0000, #000 12%); }
+}
+@media (max-height: 40rem) and (max-width: 55.9rem) { .scrub .cover .title { top: 4svh; } .scrub .cover .title h1 svg { height: 3.4rem; } }
+/* Phones: show the whole film, not a middle slice, and keep the opening screen bright. */
+@media (max-aspect-ratio: 3/4) {
+  .scrub .frames.cover .film { inset: auto; left: -44vw; top: calc(50svh - 82vw); width: 160vw; height: 160vw; -webkit-mask: linear-gradient(#0000, #000 22%, #000 82%, #0000); mask: linear-gradient(#0000, #000 22%, #000 82%, #0000); }
+  .scrub .opening.cover .film::after { inset: 62% 0 0; }
+}
+/* See-through pictures: soften where a shadow meets the picture's edge. */
+.scrub .steps:not(.cover) .film { -webkit-mask: linear-gradient(90deg, #0000, #000 5%, #000 95%, #0000); mask: linear-gradient(90deg, #0000, #000 5%, #000 95%, #0000); }
