@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-version="5"><head><meta charset="utf-8">
+<html lang="en" data-version="6"><head><meta charset="utf-8">
 <title>Spectrum rotation · Sean Stephensen</title>
 <meta name="description" content="Turn a sound's spectrum in three dimensions and hear the shape you see.">
 <link rel="icon" href="../assets/sen-stamp-pine.svg" type="image/svg+xml">
@@ -32,11 +32,11 @@ button:hover,select:hover,.file:hover{border-color:var(--soft)}button:disabled{o
 #power{font-weight:650;min-width:100px}
 .vol{display:flex;align-items:center;gap:9px;font-size:15px;width:190px}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--link);cursor:pointer}
-.turns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;border-top:1px solid var(--edge);padding-top:14px}
+.turns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;border-top:1px solid var(--edge);padding-top:14px}
 .turn{text-align:center}.turn h3{font-size:15px;margin:0;line-height:1.25;font-weight:600}.turn p{margin:2px 0 4px;font-size:14px;color:var(--soft)}
 .dial{display:block;width:min(100%,176px);margin:auto;touch-action:none;cursor:grab;border-radius:50%}.dial text{font:13px system-ui,sans-serif;fill:var(--soft);cursor:pointer}
 .turn output{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;margin-bottom:8px}
-.jump{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:210px;margin:auto}.jump button{padding-inline:4px}.jump :is(:first-child,:last-child){grid-column:1/-1}
+.jump{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:210px;margin:auto}.jump button{padding-inline:4px}.jump :is(:first-child,:last-child:not(#blend-50)){grid-column:1/-1}
 .meter{display:flex;align-items:center;gap:9px;font-size:15px}.meter i{display:block;width:110px;height:6px;background:var(--tube);border-radius:3px;overflow:hidden}#needle{display:block;height:100%;background:var(--trace);transform-origin:0 0;transform:scaleX(0)}
 #say{margin:0;min-height:24px;text-align:center}
 #warn{color:#f0a88c;margin:0}
@@ -45,7 +45,8 @@ details{border-top:1px solid var(--edge);padding-top:6px}summary{cursor:pointer;
 #set label{display:block;font-size:15px}#set label span{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px}#set b{font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}#set select{width:100%;font-size:16px}#set small{display:block;font-size:13px;color:var(--soft);line-height:1.35;margin-top:3px}
 .notes p{max-width:70ch;margin:0 0 10px}
 @media(max-width:860px){.rack{display:flex;flex-direction:column;border-radius:0;border-inline:0;padding:14px;gap:14px}#graphs{gap:10px 8px}#graphs canvas{aspect-ratio:5/4}#graphs .big canvas{aspect-ratio:4/3}#deep{flex:none;aspect-ratio:16/9;min-height:0}
-#space,details{order:1}.turns{gap:12px 8px}}
+#space,details{order:1}.turns{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
+.blend{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center;column-gap:8px;border-top:1px solid var(--edge);padding-top:12px}.blend>*{grid-column:2}.blend .dial{grid-column:1;grid-row:1/5}.blend .jump{width:100%}}
 @media(max-width:560px){.turn p{display:none}.turn h3{font-size:14px}.grow{font-size:12px}.dial text{font-size:17px}.vol{flex:1 1 150px}}
 </style></head><body>
 <header class="top"><a href="./">Music</a><h1>Spectrum rotation</h1></header>
@@ -77,13 +78,13 @@ details{border-top:1px solid var(--edge);padding-top:6px}summary{cursor:pointer;
 <p>A sound's spectrum is a curve: frequency across, amplitude up. Here that curve turns in space while the observer stays still, and you hear whatever shape the observer sees.</p>
 <p>The four graphs follow the sound through: the source, the turned curve at its true size (which can leave the output range, shown as a box), the same curve scaled to fit, and what you actually hear, with one amplitude for each frequency.</p>
 <p>The curve says how loud each frequency is, but not how the waves line up (their phase). That has to be chosen. Frequencies that stay put keep the source's phase, and parts that are flattened or stretched out are given random phase, which is what makes them sound like noise. You can change this in Settings.</p>
-<p>Record captures what you hear, including knob moves and spins. Save whole sound runs the full sound through with the knobs as they are now. Both give you a WAV file.</p>
+<p>Record captures what you hear, including knob moves and spins. Save whole sound runs the full sound through with the knobs as they are now. Both include the blend, and give you a WAV file.</p>
 <p>Your own files are played on your device and are not uploaded.</p>
 </section>
 <!-- Browsers keep these files for ten minutes. After any change here or in the scripts, raise the version everywhere:
-     sed -i 's/data-version="5"/data-version="6"/; s/?v=5/?v=6/' on this file, and VERSION in app.js. -->
-<script src="spectrum-rotation/engine.js?v=5"></script>
-<script src="spectrum-rotation/sources.js?v=5"></script>
-<script src="spectrum-rotation/save.js?v=5"></script>
-<script src="spectrum-rotation/app.js?v=5"></script>
+     sed -i 's/data-version="6"/data-version="7"/; s/?v=6/?v=7/' on this file, and VERSION in app.js. -->
+<script src="spectrum-rotation/engine.js?v=6"></script>
+<script src="spectrum-rotation/sources.js?v=6"></script>
+<script src="spectrum-rotation/save.js?v=6"></script>
+<script src="spectrum-rotation/app.js?v=6"></script>
 </body></html>
