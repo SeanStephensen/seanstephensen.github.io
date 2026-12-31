@@ -12,7 +12,7 @@ colour = "#356650"
 size = [1800, 1013]
 tall = [1080, 1350]   # a second file, <name>-tall, for phones
 picture = "hero"
-alt = "Both halves of Lim on a green desk: pale keys, a green Escape key and a clay-coloured left click key"
+alt = "Both halves of Lim on a green desk: pale keys, a green Escape key, a clay-coloured left click key and a black hexagon knob by the right thumb keys"
 
 [[scenes]]
 kind = "pair"
@@ -28,7 +28,7 @@ text = "The case folds down at the front like a single sheet of metal. Each thum
 colour = "#3B6B55"
 size = [1440, 1080]
 picture = "thumb"
-alt = "The right half of Lim, with four hexagon thumb keys on a part of the case that bends down"
+alt = "The right half of Lim, with four hexagon thumb keys on a part of the case that bends down, and a black hexagon knob beside them"
 
 [[scenes]]
 kind = "picture"
@@ -37,7 +37,7 @@ text = "The thumb keys nest like honeycomb. The square keys above lose a corner 
 colour = "#3B6B55"
 size = [1190, 1020]
 picture = "nest"
-alt = "Close view of the thumb keys fitting into the cut corners of the bottom row"
+alt = "Close view of the thumb keys fitting into the cut corners of the bottom row, with the black hexagon knob beside them"
 
 [[scenes]]
 kind = "steps"
@@ -48,7 +48,7 @@ size = [1050, 1050]
 length = 3            # how long to scroll, in screens
 # Where each light is in the picture, in % (left, top): the six outer ones in order round the circle, then the
 # middle one. They come on one by one. A step without words shows only when nothing moves (reduced motion).
-lights = [[54.92, 50.26], [60.37, 51.42], [61.69, 56.08], [57.49, 59.58], [51.99, 58.37], [50.74, 53.69], [56.19, 54.88]]
+lights = [[53.1, 43.68], [58.47, 44.81], [59.76, 49.36], [55.6, 52.79], [50.18, 51.62], [48.97, 47.05], [54.34, 48.19]]
 alt = "Lim's small hexagon screen, with seven hidden lights below it turning on"
 steps = [
   ["light-off", "A small screen shows what's next."],
