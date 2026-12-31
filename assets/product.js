@@ -95,10 +95,10 @@
       for (let i = 0; i < n; i++) { pics[i] = new Image(); pics[i].onload = show; pics[i].src = `${cv.dataset.src}${i}.webp`; }
     }, { rootMargin: "150% 0px" }).observe(el);
     scenes.push({ el, lines: [...el.querySelectorAll(".lines li")], draw(p) {
-      const c = clamp((p - .04) / .7, 0, 1) * clicks, k = Math.floor(c), f = clamp((c - k - .2) / .6, 0, 1);
-      const push = Math.round(3 * clamp(1 - Math.abs(p - .87) / .05, 0, 1));      // down and back up
+      const c = clamp((p - .04) / .56, 0, 1) * clicks, k = Math.floor(c), f = clamp((c - k - .2) / .6, 0, 1);
+      const push = Math.round(3 * clamp(1 - Math.abs(p - .71) / .04, 0, 1));      // down and back up
       want = push ? turn + push - 1 : Math.round((k + f * f * (3 - 2 * f)) * turn / 5) % turn; show();
-      return p < .76 ? 0 : 1;
+      return p < .62 ? 0 : p < .8 ? 1 : 2;
     } });
   });
 
