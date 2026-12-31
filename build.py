@@ -248,8 +248,9 @@ def studio(site, projects):
 
 def product(site, p):
     """A product page, studio/<page>/, from products/<page>.toml: a column of scenes, each a picture with
-    a line or two. Kinds: picture, pair, phones, facts, steps (the picture changes as you scroll) and
-    frames (numbered pictures played by scrolling). assets/product.js runs the last two; without it, or
+    a line or two. Kinds: picture, pair, phones, facts, steps (the picture changes as you scroll),
+    frames (numbered pictures played by scrolling) and dial (a knob that turns and is pushed as you scroll).
+    assets/product.js runs the last three; without it, or
     with reduced motion, every step simply shows one after the other."""
     pg = tomllib.loads((HERE / "products" / f'{p["page"]}.toml').read_text())
     art = f'../../assets/{p["page"]}'
@@ -284,6 +285,12 @@ def product(site, p):
                     f'<canvas width="{size[0]}" height="{size[1]}" data-src="{art}/{escape(sc["frames"])}" data-count="{sc["count"]}" aria-hidden="true"></canvas></div>'
                     f'<ul class="lines">{caps}</ul></div>')
             style = style[:-1] + f';--n:{len(sc["steps"]) + 1}"'
+        elif kind == "dial":
+            caps = "".join(f"<li>{escape(c)}</li>" for c in sc["steps"])
+            html = (f'<div class="pin">{head}<div class="film" style="--r:{size[0]}/{size[1]}">{img(sc["picture"], size, sc["alt"])}'
+                    f'<canvas width="{size[0]}" height="{size[1]}" data-src="{art}/{escape(sc["frames"])}" data-count="{sc["count"]}" '
+                    f'data-box="{escape(json.dumps(sc["box"]))}" aria-hidden="true"></canvas></div><ul class="lines">{caps}</ul></div>')
+            style = style[:-1] + f';--n:{sc.get("length", 3)}"'
         elif kind == "picture":
             pic = img(sc["picture"], size, sc["alt"], not op)
             if sc.get("tall"):

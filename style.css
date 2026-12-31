@@ -175,7 +175,7 @@ dd { margin: .2rem 0 0; color: var(--mid); font-size: 1.05rem; }
 .opening figure:first-child figcaption { display: none; }
 .cover .title { margin-bottom: 1rem; }
 /* html.scrub is set by assets/product.js unless the visitor asked for less motion. */
-.scrub .steps, .scrub .frames { height: calc(var(--n) * 90vh + 20vh); }
+.scrub .steps, .scrub .frames, .scrub .dial { height: calc(var(--n) * 90vh + 20vh); }
 .scrub .pin { position: sticky; top: 0; height: 100vh; height: 100svh; padding: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem; }
 .scrub .pin h2 { padding: 0 1.25rem; }
 .scrub .film { flex: none; margin: 0; aspect-ratio: var(--r); width: max(min(100vw, 34rem), min(100vw, 76rem, (100svh - 13rem) * var(--r))); }
@@ -216,8 +216,9 @@ dd { margin: .2rem 0 0; color: var(--mid); font-size: 1.05rem; }
 @media (max-height: 40rem) and (max-width: 55.9rem) { .scrub .cover .title { top: 4svh; } .scrub .cover .title h1 svg { height: 3.4rem; } }
 /* Phones: show the whole film, not a middle slice, and keep the opening screen bright. */
 @media (max-aspect-ratio: 3/4) {
-  .scrub .frames.cover .film { inset: auto; left: -44vw; top: calc(50svh - 82vw); width: 160vw; height: 160vw; -webkit-mask: linear-gradient(#0000, #000 22%, #000 82%, #0000); mask: linear-gradient(#0000, #000 22%, #000 82%, #0000); }
-  .scrub .opening.cover .film::after, .scrub .film[data-lights]::after { inset: 62% 0 0; }
+  .scrub .frames.cover .film, .scrub .dial.cover .film { inset: auto; left: -44vw; top: calc(50svh - 82vw); width: 160vw; height: 160vw; -webkit-mask: linear-gradient(#0000, #000 22%, #000 82%, #0000); mask: linear-gradient(#0000, #000 22%, #000 82%, #0000); }
+  .scrub .dial.cover .film { top: calc(50svh - 88vw); -webkit-mask: linear-gradient(#0000, #000 12%, #000 82%, #0000); mask: linear-gradient(#0000, #000 12%, #000 82%, #0000); }
+  .scrub .opening.cover .film::after, .scrub .cover:not(.on-light) .film[data-lights]::after, .scrub .dial.cover:not(.on-light) .film::after { inset: 62% 0 0; }
 }
 /* See-through pictures: soften where a shadow meets the picture's edge. */
 .scrub .steps:not(.cover) .film { -webkit-mask: linear-gradient(90deg, #0000, #000 5%, #000 95%, #0000); mask: linear-gradient(90deg, #0000, #000 5%, #000 95%, #0000); }
