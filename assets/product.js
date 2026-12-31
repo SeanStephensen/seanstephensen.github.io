@@ -7,9 +7,35 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const scenes = [];
 
+  // Separate lights: the outer ones come on one after another round the circle while the middle one
+  // slowly fades in. Each is cut from the lit picture and drawn over the dark one.
+  const lights = (el, film, figs, lines) => {
+    const at = JSON.parse(film.dataset.lights), lit = figs[1].querySelector("img"), cv = document.createElement("canvas");
+    const S = cv.width = cv.height = +lit.getAttribute("width"), ctx = cv.getContext("2d"), cut = [];
+    figs[1].style.opacity = 0; film.append(cv);
+    let p = 0;
+    const ease = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
+    const paint = () => {
+      if (!lit.complete || !lit.naturalWidth) return;
+      if (!cut.length) at.forEach(([x, y]) => {
+        const c = document.createElement("canvas"), k = c.getContext("2d"), r = Math.ceil(S * .03), X = x * S / 100 - r, Y = y * S / 100 - r;
+        c.width = c.height = 2 * r;
+        k.drawImage(lit, -X, -Y, S, S);
+        const g = k.createRadialGradient(r, r, r * .84, r, r, r); g.addColorStop(0, "#000"); g.addColorStop(1, "#0000");
+        k.globalCompositeOperation = "destination-in"; k.fillStyle = g; k.fillRect(0, 0, 2 * r, 2 * r);
+        cut.push([c, X, Y]);
+      });
+      ctx.clearRect(0, 0, S, S);
+      const mid = at.length - 1;
+      cut.forEach(([c, X, Y], i) => { ctx.globalAlpha = i === mid ? ease((p - .18) / .62) : ease((p - .18 - i * .09) / .13); ctx.drawImage(c, X, Y); });
+    };
+    lit.addEventListener("load", paint);
+    return { el, lines, draw(v) { p = v; paint(); return v < .16 ? 0 : 1; } };
+  };
+
   // Lines of text for a picture scene move out of the pictures, so they can fade on their own.
   document.querySelectorAll(".scene.steps").forEach(el => {
-    const figs = [...el.querySelectorAll(".film figure")], list = document.createElement("ul");
+    const figs = [...el.querySelectorAll(".film figure:not(.still)")], list = document.createElement("ul");
     list.className = "lines";
     figs.forEach(f => {
       const c = f.querySelector("figcaption"), li = document.createElement("li");
@@ -18,6 +44,8 @@
       f.querySelector("img").loading = "eager";
     });
     el.querySelector(".pin").append(list);
+    const film = el.querySelector(".film");
+    if (film.dataset.lights) { scenes.push(lights(el, film, figs, [...list.children])); return; }
     const title = el.querySelector(".title"), last = figs.length - 1, cover = el.classList.contains("cover");
     scenes.push({ el, lines: [...list.children], draw(p) {
       const x = clamp((p - .04) / .88, 0, 1) * last;

@@ -9,7 +9,7 @@ Usage:
   python3 build.py --local DIR   # read from local clones in DIR/<repo>/ instead
   python3 build.py --out _site   # write a complete, deployable site to _site/ (used by the Action)
 """
-import argparse
+import json, argparse
 import re
 import shutil
 import sys
@@ -270,11 +270,13 @@ def product(site, p):
         text = f'<p>{escape(sc["text"])}</p>' if sc.get("text") else ""
         cls = f'scene {kind}{" opening" if op else ""}{" cover" if sc.get("fit") == "cover" else ""}{" on-light" if sc.get("ink") == "dark" else ""}'
         if kind == "steps":
-            inner = "".join(f'\n      <figure>{img(n, size, sc["alt"] if i == 0 else "", not op)}'
+            inner = "".join(f'\n      <figure{"" if c else " class=still"}>{img(n, size, sc["alt"] if i == 0 else "", not op)}'
                             f'{f"<figcaption>{escape(c)}</figcaption>" if c else ""}</figure>'
                             for i, (n, c) in enumerate(sc["steps"]))
             html = f'<div class="pin">{head}<div class="film" style="--r:{size[0]}/{size[1]}">{inner}\n    </div></div>'
-            style = style[:-1] + f';--n:{len(sc["steps"])}"'
+            style = style[:-1] + f';--n:{sc.get("length", len(sc["steps"]))}"'
+            if sc.get("lights"):      # the last picture's lights come on one by one (assets/product.js)
+                html = html.replace('<div class="film"', f'<div class="film" data-lights="{escape(json.dumps(sc["lights"]))}"', 1)
         elif kind == "frames":
             caps = "".join(f"<li>{escape(c)}</li>" for c in sc["steps"])
             last = f'{sc["frames"]}{sc["count"] - 1}'
