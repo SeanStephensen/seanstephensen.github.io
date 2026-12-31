@@ -12,7 +12,7 @@ colour = "#356650"
 size = [1800, 1013]
 tall = [1080, 1350]   # a second file, <name>-tall, for phones
 picture = "hero"
-alt = "Both halves of Lim on a green desk: blank pale keys with a few in red, yellow, green and blue, and a black hexagon knob by the right thumb keys"
+alt = "Both halves of Lim on a green desk: blank white keys, a few glowing softly in red, yellow, green and blue, and a black hexagon knob by the right thumb keys"
 
 [[scenes]]
 kind = "pair"
@@ -23,10 +23,23 @@ pictures = [["stick-l", "Left stick scrolls."], ["stick-r", "Right stick moves t
 
 [[scenes]]
 kind = "pair"
-heading = "Blank, with a few clues"
-text = "The keys have no letters. Colour and shape mark the ones that matter."
+heading = "A light under every key"
+text = "The keys are white, with no letters. A soft glow marks the ones that matter, and you can change the colour of any key."
 size = [900, 900]
-pictures = [["colour", "On the main keys, red cancels or deletes, green is Shift, and yellow marks the 3 and the 8."], ["home", "F and J fold down at the far edge, to guide your index fingers."]]
+pictures = [["colour", "To start with, red cancels or deletes, green is Shift, and yellow marks the 3 and the 8."], ["home", "F and J fold down at the far edge, to guide your index fingers."]]
+
+[[scenes]]
+kind = "steps"        # the keys change colour as you scroll
+heading = "Hold a key, and others light up"
+colour = "#17352A"
+size = [1440, 1080]
+length = 3            # how long to scroll, in screens
+alt = "The left half of Lim in low light. While a thumb key is held, W, A, S and D glow blue. While another is held, the number keys glow yellow."
+steps = [
+  ["layer-default", "Every key can have its own colour."],
+  ["layer-arrows", "Hold a thumb key, and W, A, S and D glow blue as arrow keys."],
+  ["layer-numbers", "Hold another, and a different set lights up."],
+]
 
 [[scenes]]
 kind = "picture"
