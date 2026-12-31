@@ -40,6 +40,23 @@ picture = "nest"
 alt = "Close view of the thumb keys fitting into the cut corners of the bottom row, with the black hexagon knob beside them"
 
 [[scenes]]
+kind = "dial"         # turns as you scroll, then gets pushed
+heading = "A dial by your thumb"
+colour = "#2A5444"
+fit = "cover"
+size = [1050, 1050]
+length = 4            # how long to scroll, in screens
+picture = "knob-still"
+frames = "knob"
+count = 33            # 30 for one side of the hexagon, then 3 for the push
+box = [0.41917, 0.28833, 0.30000]       # where the moving part goes: left, top and width, as parts of the picture
+alt = "Close view of the low black hexagon dial beside the N key, in line with the thumb keys"
+steps = [
+  "Turn the black hexagon to scroll, zoom or change the volume.",
+  "Push it for one more button. You choose what each does.",
+]
+
+[[scenes]]
 kind = "steps"
 heading = "Quiet until it matters"
 colour = "#17352A"

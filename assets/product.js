@@ -79,6 +79,29 @@
     } });
   });
 
+  // A knob that turns as you scroll, forwards and back, then gets pushed. The pictures hold only the part
+  // that moves, laid over the still: 30 for one side of the hexagon (5 clicks), then 3 of the push.
+  document.querySelectorAll(".scene.dial").forEach(el => {
+    const cv = el.querySelector("canvas"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const n = +cv.dataset.count, turn = n - 3, clicks = 20, box = JSON.parse(cv.dataset.box), pics = [];
+    let want = 0, drawn = -1;
+    const show = () => {
+      if (want === drawn || !pics.length || !pics.every(x => x.complete && x.naturalWidth)) return;
+      ctx.clearRect(0, 0, W, H); ctx.drawImage(pics[want], box[0] * W, box[1] * H, box[2] * W, box[2] * H); drawn = want;
+    };
+    new IntersectionObserver((e, io) => {
+      if (!e.some(x => x.isIntersecting)) return;
+      io.disconnect(); el.querySelector("img").loading = "eager";
+      for (let i = 0; i < n; i++) { pics[i] = new Image(); pics[i].onload = show; pics[i].src = `${cv.dataset.src}${i}.webp`; }
+    }, { rootMargin: "150% 0px" }).observe(el);
+    scenes.push({ el, lines: [...el.querySelectorAll(".lines li")], draw(p) {
+      const c = clamp((p - .04) / .7, 0, 1) * clicks, k = Math.floor(c), f = clamp((c - k - .2) / .6, 0, 1);
+      const push = Math.round(3 * clamp(1 - Math.abs(p - .87) / .05, 0, 1));      // down and back up
+      want = push ? turn + push - 1 : Math.round((k + f * f * (3 - 2 * f)) * turn / 5) % turn; show();
+      return p < .76 ? 0 : 1;
+    } });
+  });
+
   let queued = false;
   const update = () => {
     queued = false;
