@@ -45,10 +45,15 @@ heading = "Quiet until it matters"
 colour = "#17352A"
 fit = "cover"
 size = [1050, 1050]
+length = 3            # how long to scroll, in screens
+# Where each light is in the picture, in % (left, top): the six outer ones in order round the circle, then the
+# middle one. They come on one by one. A step without words shows only when nothing moves (reduced motion).
+lights = [[54.92, 50.26], [60.37, 51.42], [61.69, 56.08], [57.49, 59.58], [51.99, 58.37], [50.74, 53.69], [56.19, 54.88]]
 alt = "Lim's small hexagon screen, with seven hidden lights below it turning on"
 steps = [
   ["light-off", "A small screen shows what's next."],
-  ["light-on", "Seven lights sit under the case. You see them only when something needs you."],
+  ["light-part", ""],
+  ["light-on", "Seven separate lights sit under the case. You see them only when something needs you."],
 ]
 
 [[scenes]]
