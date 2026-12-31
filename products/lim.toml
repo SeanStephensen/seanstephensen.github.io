@@ -12,7 +12,7 @@ colour = "#356650"
 size = [1800, 1013]
 tall = [1080, 1350]   # a second file, <name>-tall, for phones
 picture = "hero"
-alt = "Both halves of Lim on a green desk: pale keys, a green Escape key, a clay-coloured left click key and a black hexagon knob by the right thumb keys"
+alt = "Both halves of Lim on a green desk: blank pale keys with a few in red, yellow, green and blue, and a black hexagon knob by the right thumb keys"
 
 [[scenes]]
 kind = "pair"
@@ -20,6 +20,13 @@ heading = "Point without reaching"
 text = "A small stick sits between the keys on each half. Your hands never leave them."
 size = [900, 900]
 pictures = [["stick-l", "Left stick scrolls."], ["stick-r", "Right stick moves the pointer."]]
+
+[[scenes]]
+kind = "pair"
+heading = "Blank, with a few clues"
+text = "The keys have no letters. Colour and shape mark the ones that matter."
+size = [900, 900]
+pictures = [["colour", "On the main keys, red cancels or deletes, green is Shift, and yellow marks the 3 and the 8."], ["home", "F and J fold down at the far edge, to guide your index fingers."]]
 
 [[scenes]]
 kind = "picture"
@@ -33,7 +40,7 @@ alt = "The right half of Lim, with four hexagon thumb keys on a part of the case
 [[scenes]]
 kind = "picture"
 heading = "Hexagons, only where they help"
-text = "The thumb keys nest like honeycomb. The square keys above lose a corner to let them in close."
+text = "The thumb keys nest like honeycomb, and the square keys above lose a corner to let them in close. Where three thumb keys meet, their corners fold down into a small dip."
 colour = "#3B6B55"
 size = [1190, 1020]
 picture = "nest"
@@ -45,15 +52,16 @@ heading = "A dial by your thumb"
 colour = "#2A5444"
 fit = "cover"
 size = [1050, 1050]
-length = 4            # how long to scroll, in screens
+length = 5            # how long to scroll, in screens
 picture = "knob-still"
 frames = "knob"
 count = 33            # 30 for one side of the hexagon, then 3 for the push
 box = [0.41917, 0.28833, 0.30000]       # where the moving part goes: left, top and width, as parts of the picture
-alt = "Close view of the low black hexagon dial beside the N key, in line with the thumb keys"
+alt = "Close view of the low black hexagon dial, in line with the thumb keys, with a small round red button beside it"
 steps = [
   "Turn the black hexagon to scroll, zoom or change the volume.",
-  "Push it for one more button. You choose what each does.",
+  "Push it for one more button.",
+  "The small red button mutes your microphone. You can change what each one does.",
 ]
 
 [[scenes]]
@@ -99,7 +107,7 @@ kind = "facts"
 heading = "Also in the design"
 facts = [
   ["Quiet switches", "Chosen for calls and shared rooms. They pull out without soldering."],
-  ["Letters where you expect", "The familiar layout, split in two."],
+  ["A layout you know", "The familiar letter positions, split in two."],
   ["Nothing to install", "Plug in by USB-C. Every key is set in software."],
   ["Made to be opened", "Held together with screws, not glue."],
 ]
