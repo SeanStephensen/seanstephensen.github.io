@@ -8,11 +8,11 @@ legal = "MagSafe is a trademark of Apple Inc. Lim is not made, approved or spons
 [[scenes]]
 kind = "picture"
 opening = true
-colour = "#356650"
+colour = "#2F5946"
 size = [1800, 1013]
 tall = [1080, 1350]   # a second file, <name>-tall, for phones
 picture = "hero"
-alt = "Both halves of Lim on a green desk: blank white keys, a few glowing softly in red, yellow, green and blue, and a black hexagon knob by the right thumb keys"
+alt = "Both halves of Lim on a green desk: blank white keys, a few with a short line of red, yellow, green or blue light, and a black hexagon knob by the right thumb keys"
 
 [[scenes]]
 kind = "pair"
@@ -24,7 +24,7 @@ pictures = [["stick-l", "Left stick scrolls."], ["stick-r", "Right stick moves t
 [[scenes]]
 kind = "pair"
 heading = "A light under every key"
-text = "The keys are white, with no letters. A soft glow marks the ones that matter, and you can change the colour of any key."
+text = "The keys are white and blank until they light up. A short line of light marks the ones that matter, and you can change the colour of any key."
 size = [900, 900]
 pictures = [["colour", "To start with, red cancels or deletes, green is Shift, and yellow marks the 3 and the 8."], ["home", "F and J fold down at the far edge, to guide your index fingers."]]
 
@@ -33,12 +33,13 @@ kind = "steps"        # the keys change colour as you scroll
 heading = "Hold a key, and others light up"
 colour = "#17352A"
 size = [1440, 1080]
+zoom = true           # larger on phones, running off both sides a little
 length = 3            # how long to scroll, in screens
-alt = "The left half of Lim in low light. While a thumb key is held, W, A, S and D glow blue. While another is held, the number keys glow yellow."
+alt = "The left half of Lim in low light. While a thumb key is held, lines of light on W, A, S and D turn blue. While Shift is held, the number keys show their symbols."
 steps = [
   ["layer-default", "Every key can have its own colour."],
-  ["layer-arrows", "Hold a thumb key, and W, A, S and D glow blue as arrow keys."],
-  ["layer-numbers", "Hold another, and a different set lights up."],
+  ["layer-arrows", "Hold a thumb key, and W, A, S and D light up blue as arrow keys."],
+  ["layer-shift", "Hold Shift, and the number keys show their symbols."],
 ]
 
 [[scenes]]
