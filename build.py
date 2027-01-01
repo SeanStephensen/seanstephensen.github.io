@@ -307,7 +307,7 @@ def product(site, p):
                 f'<p class="phase">{escape(ph)} phase. Not built yet.</p></div>' if op else
                 f'<h2>{escape(sc["heading"])}</h2>')
         text = f'<p>{escape(sc["text"])}</p>' if sc.get("text") else ""
-        cls = f'scene {kind}{" opening" if op else ""}{" cover" if sc.get("fit") == "cover" else ""}{" zoom" if sc.get("zoom") else ""}{" on-light" if sc.get("ink") == "dark" else ""}'
+        cls = f'scene {kind}{" opening" if op else ""}{" cover" if sc.get("fit") == "cover" else ""}{" zoom" if sc.get("zoom") else ""}{" wide" if sc.get("wide") else ""}{" on-light" if sc.get("ink") == "dark" else ""}'
         if kind == "steps":
             inner = "".join(f'\n      <figure{"" if c else " class=still"}>{img(n, size, sc["alt"] if i == 0 else "", not op)}'
                             f'{f"<figcaption>{escape(c)}</figcaption>" if c else ""}</figure>'
@@ -318,11 +318,12 @@ def product(site, p):
                 html = html.replace('<div class="film"', f'<div class="film" data-lights="{escape(json.dumps(sc["lights"]))}"', 1)
         elif kind == "frames":
             caps = "".join(f"<li>{escape(c)}</li>" for c in sc["steps"])
+            cues = f' data-cues="{escape(json.dumps(sc["cues"]))}"' if sc.get("cues") else ""
             last = f'{sc["frames"]}{sc["count"] - 1}'
             html = (f'<div class="pin">{head}<div class="film" style="--r:{size[0]}/{size[1]}">{img(last, size, sc["alt"])}'
-                    f'<canvas width="{size[0]}" height="{size[1]}" data-src="{art}/{escape(sc["frames"])}" data-count="{sc["count"]}" aria-hidden="true"></canvas></div>'
+                    f'<canvas width="{size[0]}" height="{size[1]}" data-src="{art}/{escape(sc["frames"])}" data-count="{sc["count"]}"{cues} aria-hidden="true"></canvas></div>'
                     f'<ul class="lines">{caps}</ul></div>')
-            style = style[:-1] + f';--n:{len(sc["steps"]) + 1}"'
+            style = style[:-1] + f';--n:{sc.get("length", len(sc["steps"]) + 1)}"'
         elif kind == "dial":
             caps = "".join(f"<li>{escape(c)}</li>" for c in sc["steps"])
             html = (f'<div class="pin">{head}<div class="film" style="--r:{size[0]}/{size[1]}">{img(sc["picture"], size, sc["alt"])}'

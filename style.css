@@ -217,6 +217,7 @@ dd { margin: .2rem 0 0; color: var(--mid); font-size: 1.05rem; }
 /* Phones: show the whole film, not a middle slice, and keep the opening screen bright. */
 @media (max-aspect-ratio: 3/4) {
   .scrub .frames.cover .film, .scrub .dial.cover .film { inset: auto; left: -44vw; top: calc(50svh - 82vw); width: 160vw; height: 160vw; -webkit-mask: linear-gradient(#0000, #000 22%, #000 82%, #0000); mask: linear-gradient(#0000, #000 22%, #000 82%, #0000); }
+  .scrub .frames.cover.wide .film { left: -20.5vw; top: calc(50svh - 70vw); width: 136vw; height: 136vw; }
   .scrub .dial.cover .film { top: calc(50svh - 88vw); -webkit-mask: linear-gradient(#0000, #000 12%, #000 82%, #0000); mask: linear-gradient(#0000, #000 12%, #000 82%, #0000); }
   .scrub .opening.cover .film::after, .scrub .cover:not(.on-light) .film[data-lights]::after, .scrub .dial.cover:not(.on-light) .film::after { inset: 62% 0 0; }
 }
