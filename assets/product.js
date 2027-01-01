@@ -60,7 +60,7 @@
   // A film: numbered pictures drawn on a canvas. They load when the scene comes near.
   document.querySelectorAll(".scene.frames").forEach(el => {
     const cv = el.querySelector("canvas"), ctx = cv.getContext("2d"), film = cv.parentNode;
-    const n = +cv.dataset.count, pics = [], lines = [...el.querySelectorAll(".lines li")];
+    const n = +cv.dataset.count, [second, third] = JSON.parse(cv.dataset.cues || "[0.3, 0.7]"), pics = [], lines = [...el.querySelectorAll(".lines li")];
     let want = 0, drawn = -1;
     const show = () => {
       let i = want;
@@ -75,7 +75,7 @@
     }, { rootMargin: "150% 0px" }).observe(el);
     scenes.push({ el, lines, draw(p) {
       want = Math.round(clamp((p - .16) / .56, 0, 1) * (n - 1)); show();
-      return p < .3 ? 0 : p < .7 ? 1 : 2;
+      return p < second ? 0 : p < third ? 1 : 2;
     } });
   });
 

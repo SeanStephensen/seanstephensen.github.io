@@ -135,6 +135,24 @@ picture = "side"
 alt = "The right half of Lim from its inner side, showing the thin case and the bend"
 
 [[scenes]]
+kind = "frames"       # a short film that plays as you scroll
+heading = "A case to match"
+colour = "#42695A"
+fit = "cover"
+size = [860, 860]
+length = 5            # how long to scroll, in screens
+frames = "case"
+count = 49
+wide = true           # shows more of the picture on phones
+cues = [0.4, 0.55]    # when the second and third lines come in, as parts of the scroll
+alt = "Lim's carrying case: both halves slide in with their keys facing, a soft pouch goes between them, and the lid swings shut"
+steps = [
+  "Slide each half in. The magnets that hold Lim on a stand pull it into place here too.",
+  "A soft pouch carries the cables, and cushions the keys between the two halves.",
+  "Shut the lid and go. A notch for your thumb lets you slide each half back out.",
+]
+
+[[scenes]]
 kind = "facts"
 heading = "Also in the design"
 facts = [
