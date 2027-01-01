@@ -2,6 +2,9 @@
 # Same rules and fields as products/vak.toml. Pictures are in assets/lim/; replace a file to swap one.
 theme = "studio"
 tagline = "A split keyboard with the mouse built in."
+# For search results and link previews only; the phase is added to the end.
+search_title = "Lim: split ergonomic keyboard with pointing sticks"
+search_desc = "Lim is a 56-key, low-profile split ergonomic keyboard with a pointing stick on each half, a small screen, a dial and a light under every key."
 note = "The pictures are computer renders of the current design. Nothing has been built yet, so details will change."
 legal = "MagSafe is a trademark of Apple Inc. Lim is not made, approved or sponsored by Apple."
 
@@ -121,7 +124,7 @@ kind = "facts"
 heading = "Also in the design"
 facts = [
   ["Quiet switches", "Chosen for calls and shared rooms. They pull out without soldering."],
-  ["A layout you know", "The familiar letter positions, split in two."],
+  ["An ergonomic split", "The familiar letters on 56 low-profile keys, in two halves you can set shoulder width apart."],
   ["Nothing to install", "Plug in by USB-C. Every key is set in software."],
   ["Made to be opened", "Held together with screws, not glue."],
 ]

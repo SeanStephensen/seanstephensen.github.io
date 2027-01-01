@@ -81,7 +81,39 @@ def project(owner, repo, local):
 HERE = Path(__file__).parent
 
 
-def shell(site, title, body, root, page, theme=None, extra="", desc=""):
+# IndexNow: tells Bing and other search engines that pages changed (the push step in pages.yml). The key is public
+# by design: it only proves that whoever sends the note can also put this file on the site.
+INDEXNOW_KEY = "6d96937bc9f7109e74103f159eb8b992"
+
+
+def head_extras(site, title, desc, page, share="", crumbs=()):
+    """What search engines and link previews read; nothing here shows on the page. share: a 1200 x 630 picture
+    in assets/. crumbs: (name, path) of the pages above this one, for the path shown in search results."""
+    url = site["url"] + page
+    me = {"@type": "Person", "@id": site["url"] + "#me", "name": site["name"], "url": site["url"],
+          "sameAs": [u for u in (f'https://github.com/{site["github"]}', site.get("linkedin")) if u]}
+    web = {"@type": "WebSite", "@id": site["url"] + "#site", "name": site["name"], "url": site["url"],
+           "publisher": {"@id": me["@id"]}}
+    this = {"@type": "WebPage", "@id": url, "url": url, "name": title, "description": desc, "inLanguage": "en",
+            "isPartOf": {"@id": web["@id"]}}
+    graph = [me, web, this]
+    if share:
+        this["primaryImageOfPage"] = {"@type": "ImageObject", "url": f'{site["url"]}assets/{share}'}
+    if crumbs:
+        graph.append({"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": i, "name": n, "item": site["url"] + u} for i, (n, u) in enumerate(crumbs, 1)]})
+    meta = [("og:type", "website"), ("og:site_name", site["name"]), ("og:title", title), ("og:description", desc), ("og:url", url)]
+    if share:
+        meta += [("og:image", f'{site["url"]}assets/{share}'), ("og:image:width", "1200"), ("og:image:height", "630")]
+    data = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
+    return "\n".join([f'<link rel="canonical" href="{escape(url)}">']
+                     + [f'<meta property="{k}" content="{escape(v)}">' for k, v in meta]
+                     + [f'<meta name="twitter:card" content="{"summary_large_image" if share else "summary"}">',
+                        f'<script type="application/ld+json">{data}</script>'])
+
+
+def shell(site, title, body, root, page, theme=None, extra="", desc="", share="", crumbs=()):
+    desc = desc or site["tagline"]
     gh = site["github"]
     links = [("GitHub", f"https://github.com/{gh}"), ("LinkedIn", site.get("linkedin", "")),
              ("Email", f"mailto:{site['email']}" if site.get("email") else "")]
@@ -102,7 +134,8 @@ def shell(site, title, body, root, page, theme=None, extra="", desc=""):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)}</title>
-<meta name="description" content="{escape(desc or site['tagline'])}">
+<meta name="description" content="{escape(desc)}">
+{head_extras(site, title, desc, page, share, crumbs)}
 <link rel="icon" href="{root}assets/sen-stamp-pine.svg" type="image/svg+xml">
 <link rel="icon" href="{root}assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="{root}assets/apple-touch-icon.png">
@@ -178,8 +211,12 @@ def cards(projects):
     return "".join(out)
 
 
+def flat_text(text):
+    return " ".join(text.split())
+
+
 def flat(text):
-    return escape(" ".join(text.split()))
+    return escape(flat_text(text))
 
 
 def names(items):
@@ -243,7 +280,8 @@ def studio(site, projects):
 </main>"""
     if any(not p.get("page") for p in projects):
         body += '\n<script type="module" src="../assets/turntable.js"></script>'
-    return shell(site, f"{st['title']} · {site['name']}", body, "../", "studio/", extra="wide")
+    return shell(site, f"{st['title']} · {site['name']}", body, "../", "studio/", extra="wide",
+                 desc=flat_text(st["intro"]), share="studio/share.jpg")
 
 
 def product(site, p):
@@ -322,8 +360,11 @@ def product(site, p):
   </section>
 </main>
 <script src="../../assets/product.js"></script>"""
-    return shell(site, f'{label(p)} · {site["studio"]["heading"]}', body, "../../", f'studio/{p["page"]}/',
-                 theme=pg.get("theme", "studio"), extra="wide product", desc=pg["tagline"])
+    path = f'studio/{p["page"]}/'
+    return shell(site, f'{pg.get("search_title", label(p))} · {site["studio"]["heading"]}', body, "../../", path,
+                 theme=pg.get("theme", "studio"), extra="wide product",
+                 desc=f'{pg.get("search_desc", pg["tagline"])} {ph} phase, not built yet.', share=f'{p["page"]}/share.jpg',
+                 crumbs=[(site["studio"]["title"], "studio/"), (p["name"], path)])
 
 
 def page(site, pg):
@@ -350,7 +391,8 @@ def page(site, pg):
 <main>{text}
   {section}
 </main>"""
-    return shell(site, f"{pg['title']} · {site['name']}", body, "../", f"{pg['slug']}/")
+    return shell(site, f"{pg['title']} · {site['name']}", body, "../", f"{pg['slug']}/",
+                 desc=flat_text(pg.get("intro", "")))
 
 
 def check_pages(site):
@@ -391,6 +433,7 @@ def main():
     for p in projects:
         if p.get("page"):
             write(f'studio/{p["page"]}/index.html', product(site, p))
+    paths = ["", "studio/"] + [f'studio/{p["page"]}/' for p in projects if p.get("page")]
     for pg in site.get("pages", []):
         # Extra files for a page (images, a game) live in personal/<slug>/ and are copied as-is.
         extra = here / "personal" / pg["slug"]
@@ -398,7 +441,14 @@ def main():
             shutil.copytree(extra, out / pg["slug"], dirs_exist_ok=True,
                             ignore=shutil.ignore_patterns("index.html"))
         write(f"{pg['slug']}/index.html", page(site, pg))
-    if out != here:
+        # Stand-alone tools in that folder are pages too.
+        paths += [f"{pg['slug']}/"] + sorted(f"{pg['slug']}/{f.name}" for f in extra.glob("*.html") if f.name != "index.html")
+    if out != here:     # files for search engines, only in the published site
+        urls = "".join(f"  <url><loc>{escape(site['url'] + u)}</loc></url>\n" for u in paths)
+        write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
+              f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
+        write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {site['url']}sitemap.xml\n")
+        write(f"{INDEXNOW_KEY}.txt", INDEXNOW_KEY)
         shutil.copy(here / "style.css", out)
         shutil.copytree(here / "assets", out / "assets", dirs_exist_ok=True)
     built = ", ".join(["studio/"] + [f'studio/{p["page"]}/' for p in projects if p.get("page")]

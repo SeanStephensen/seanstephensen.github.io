@@ -5,6 +5,7 @@ tagline = "Musician · Mechanical engineer · Project manager"
 about = """
 My hobbies outside of work are music, science and product design: building products that make more sense to me.
 """
+url = "https://seanstephensen.ca/"
 github = "SeanStephensen"
 # Footer links. An entry with an empty url is skipped.
 linkedin = "https://www.linkedin.com/in/sean-stephensen"

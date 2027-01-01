@@ -3,6 +3,9 @@
 # Scene kinds and picture sizes: see product() in build.py. Pictures are in assets/vak/; replace a file to swap one.
 theme = "dark"
 tagline = "An alarm clock that wakes you with light."
+# For search results and link previews only; the phase is added to the end.
+search_title = "Vak: an alarm clock that wakes you with light"
+search_desc = "Vak is an alarm clock whose own screen brightens like a sunrise before the sound starts."
 note = "The pictures are computer renders of the current design. Nothing has been built yet, so details will change."
 
 [[scenes]]
