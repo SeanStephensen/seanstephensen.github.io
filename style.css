@@ -222,3 +222,4 @@ dd { margin: .2rem 0 0; color: var(--mid); font-size: 1.05rem; }
 }
 /* See-through pictures: soften where a shadow meets the picture's edge. */
 .scrub .steps:not(.cover) .film { -webkit-mask: linear-gradient(90deg, #0000, #000 5%, #000 95%, #0000); mask: linear-gradient(90deg, #0000, #000 5%, #000 95%, #0000); }
+@media (max-width: 44rem) { .scrub .steps.zoom .film { width: 130vw; margin-left: 3vw; } .scrub .steps.zoom figcaption { max-width: 84vw; } }   /* larger than the screen, so small details show on a phone */

@@ -269,7 +269,7 @@ def product(site, p):
                 f'<p class="phase">{escape(ph)} phase. Not built yet.</p></div>' if op else
                 f'<h2>{escape(sc["heading"])}</h2>')
         text = f'<p>{escape(sc["text"])}</p>' if sc.get("text") else ""
-        cls = f'scene {kind}{" opening" if op else ""}{" cover" if sc.get("fit") == "cover" else ""}{" on-light" if sc.get("ink") == "dark" else ""}'
+        cls = f'scene {kind}{" opening" if op else ""}{" cover" if sc.get("fit") == "cover" else ""}{" zoom" if sc.get("zoom") else ""}{" on-light" if sc.get("ink") == "dark" else ""}'
         if kind == "steps":
             inner = "".join(f'\n      <figure{"" if c else " class=still"}>{img(n, size, sc["alt"] if i == 0 else "", not op)}'
                             f'{f"<figcaption>{escape(c)}</figcaption>" if c else ""}</figure>'
