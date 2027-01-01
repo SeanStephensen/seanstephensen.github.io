@@ -99,6 +99,21 @@ steps = [
 ]
 
 [[scenes]]
+kind = "frames"       # a short film that plays as you scroll
+heading = "One foot, two places"
+colour = "#2F5944"
+fit = "cover"
+size = [860, 860]
+frames = "foot"
+count = 41
+alt = "The right half of Lim upside down. Its small magnetic foot slides out of the inner back corner, turns over and snaps into the outer front corner."
+steps = [
+  "A small magnetic foot at the inner back corner lifts the middle.",
+  "It slides off up a shallow ramp. In use the ramp points uphill, so gravity keeps the foot in place.",
+  "Turned over at the front corner, it lets the keyboard sit flat. It can stay there on a stand or in a bag.",
+]
+
+[[scenes]]
 kind = "steps"
 heading = "Three ways to sit"
 colour = "#48705D"
@@ -106,8 +121,8 @@ size = [1440, 810]
 alt = "Lim on two stands, then flat on a desk, then tented on a desk"
 steps = [
   ["sit-stand", "On a pair of MagSafe-compatible stands."],
-  ["sit-flat", "On the desk, with one small magnetic foot under each half."],
-  ["sit-tent", "Or move the foot, and the middle lifts."],
+  ["sit-flat", "On the desk, with the foot at the front corner."],
+  ["sit-tent", "Or with the foot at the back, so the middle lifts."],
 ]
 
 [[scenes]]
